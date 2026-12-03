@@ -55,6 +55,13 @@
     LIMIT #{q.size} OFFSET #{q.offset}
   </select>
   <select id="count" resultType="long"><include refid="ranked"/> SELECT COUNT(*) FROM ranked r JOIN work w ON w.id=r.work_id <include refid="recordFilters"/></select>
+  <select id="recentForWork" resultType="map">
+    SELECT id, viewed_on AS viewedOn, rating, review
+    FROM viewing_record
+    WHERE user_id = #{userId} AND work_id = #{workId}
+    ORDER BY viewed_on DESC, created_at DESC, id DESC
+    LIMIT 2
+  </select>
   <select id="get" resultMap="detail">
     <include refid="ranked"/>
     SELECT <include refid="fields"/>,

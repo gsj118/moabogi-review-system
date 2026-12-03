@@ -34,6 +34,7 @@
   <delete id="clearGenres">DELETE FROM work_genre WHERE work_id=#{id}</delete>
   <insert id="addGenre">INSERT INTO work_genre(work_id,genre_id) VALUES(#{workId},#{genreId})</insert>
   <insert id="createGenre">INSERT INTO genre(name) VALUES(#{name})</insert>
+  <select id="genreNameForUpdate" resultType="string">SELECT name FROM genre WHERE id=#{id} FOR UPDATE</select>
   <update id="renameGenre">UPDATE genre SET name=#{name} WHERE id=#{id}</update>
   <delete id="deleteGenre">DELETE FROM genre WHERE id=#{id}</delete>
   <select id="externalWork" resultType="map">

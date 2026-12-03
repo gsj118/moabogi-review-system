@@ -1,0 +1,41 @@
+/* Google Fonts, google/fonts@5026800714d07231937d92eb4cceabf06e05d74e.
+   Sources: https://github.com/google/fonts/tree/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosanskr
+            https://github.com/google/fonts/tree/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoserifkr
+   The core files cover Korean syllables, jamo, Latin and punctuation.
+   Hanja and the remaining source characters load separately when used.
+   Both SIL Open Font Licenses are distributed alongside the font files. */
+@font-face {
+  font-family: "Moa Sans KR";
+  src: url("../fonts/noto-sans-kr-core.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-2E7F, U+3000-33FF, U+A960-A97F, U+AC00-D7FF, U+FE10-FE6F, U+FF00-FFEF;
+}
+
+@font-face {
+  font-family: "Moa Sans KR";
+  src: url("../fonts/noto-sans-kr-extended.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+2E80-2FFF, U+3400-A95F, U+A980-ABFF, U+D800-FE0F, U+FE70-FEFF, U+FFF0-10FFFF;
+}
+
+@font-face {
+  font-family: "Moa Serif KR";
+  src: url("../fonts/noto-serif-kr-core.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0000-2E7F, U+3000-33FF, U+A960-A97F, U+AC00-D7FF, U+FE10-FE6F, U+FF00-FFEF;
+}
+
+@font-face {
+  font-family: "Moa Serif KR";
+  src: url("../fonts/noto-serif-kr-extended.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+2E80-2FFF, U+3400-A95F, U+A980-ABFF, U+D800-FE0F, U+FE70-FEFF, U+FFF0-10FFFF;
+}

@@ -2,6 +2,7 @@ package org.mnu.service;
 import java.util.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.stream.Collectors;
 import org.mnu.domain.QueryFilter;
 import org.mnu.mapper.StatsMapper;
 import org.springframework.stereotype.Service;
@@ -38,11 +39,21 @@ public class StatsService {
         long rated=total-((Number)summary.get("unratedCount")).longValue();
         summary.put("ratedCount",rated);
         summary.put("ratedPercent",ratedPercent(rated,total));
-        result.put("summary",summary);result.put("months",mapper.months(userId,q));result.put("genres",mapper.genres(userId,q));
+        result.put("summary",summary);result.put("months",mapper.months(userId,q));
+        List<Map<String,Object>> genres = mapper.genres(userId,q);
+        result.put("genres",genres);
         result.put("representatives",mapper.representatives(userId,q));result.put("distribution",mapper.distribution(userId,q));result.put("media",mapper.media(userId,q));result.put("states",mapper.states(userId));
-        @SuppressWarnings("unchecked") List<Map<String,Object>> high=new ArrayList<Map<String,Object>>((List<Map<String,Object>>)result.get("genres"));
+        List<Map<String,Object>> high = new ArrayList<>(genres);
         high.sort((a,b)->{java.math.BigDecimal av=(java.math.BigDecimal)a.get("averageRating"),bv=(java.math.BigDecimal)b.get("averageRating");if(av==null)return bv==null?0:1;if(bv==null)return -1;return bv.compareTo(av);});
         result.put("highRatedGenres",high);
+        long maxCount = genres.isEmpty() ? 0 : ((Number)genres.get(0).get("recordCount")).longValue();
+        BigDecimal maxRating = high.isEmpty() ? null : (BigDecimal)high.get(0).get("averageRating");
+        result.put("mostViewedGenres", genres.stream()
+            .filter(g -> maxCount > 0 && ((Number)g.get("recordCount")).longValue() == maxCount)
+            .collect(Collectors.toList()));
+        result.put("topRatedGenres", high.stream()
+            .filter(g -> g.get("averageRating") != null && ((BigDecimal)g.get("averageRating")).compareTo(maxRating) == 0)
+            .collect(Collectors.toList()));
         @SuppressWarnings("unchecked") List<Map<String,Object>> states=(List<Map<String,Object>>)result.get("states");
         @SuppressWarnings("unchecked") List<Map<String,Object>> media=(List<Map<String,Object>>)result.get("media");
         Map<String,Long> counts=new LinkedHashMap<String,Long>();for(String status:Arrays.asList("WANT","WATCHING","COMPLETED","DROPPED"))counts.put(status,0L);for(Map<String,Object> row:states)counts.put((String)row.get("status"),((Number)row.get("workCount")).longValue());result.put("stateCounts",counts);

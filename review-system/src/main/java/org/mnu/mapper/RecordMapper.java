@@ -8,6 +8,9 @@ import org.mnu.domain.QueryFilter;
  * 조회 순번과 이전 유효 평점은 전체 이력 기준으로 계산하고, 저장 트랜잭션은 RecordService가 관리합니다.
  */
 public interface RecordMapper {
+    /** 작품 상세 첫 화면에 표시하는 회원의 최근 두 감상을 날짜순으로 조회합니다. */
+    List<Map<String,Object>> recentForWork(@Param("userId") long userId, @Param("workId") long workId);
+
     /**
      * @brief 본인 전체 이력 순번을 계산한 뒤 조건과 페이지를 적용해 기록을 조회합니다.
      * @param userId 인증된 회원 식별자

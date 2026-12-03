@@ -2,7 +2,8 @@
 <%-- View-only QueryFilter links. Removing one condition keeps the others and omits page. --%>
 <c:set var="filterPath" value="${empty listPath?'/stats':listPath}"/>
 <c:set var="filterKeys" value="${listPath=='/works'?'keyword,mediaType,genreId':(listPath=='/records'?'keyword,mediaType,genreId,from,to,sort,ratingLevel,workId':'keyword,mediaType,genreId,from,to,workId')}"/>
-<c:if test="${not empty filter.keyword || not empty filter.mediaType || filter.genreId>0 || (listPath!='/works' && (not empty filter.from || not empty filter.to || filter.workId>0)) || (listPath=='/records' && (filter.sort!='recent' || not empty filter.ratingLevel))}">
+<c:if test="${empty listPath && (filter.sort == 'oldest' || filter.sort == 'rating' || filter.sort == 'ratingLow')}"><c:set var="filterKeys" value="${filterKeys},sort"/></c:if>
+<c:if test="${not empty filter.keyword || not empty filter.mediaType || filter.genreId>0 || (listPath!='/works' && (not empty filter.from || not empty filter.to || filter.workId>0 || (empty listPath && filter.sort!='recent'))) || (listPath=='/records' && (filter.sort!='recent' || not empty filter.ratingLevel))}">
   <nav class="applied-filters" aria-label="적용 중인 조회 조건">
     <p class="muted small-text">적용 중인 조건 · 필요한 조건만 해제할 수 있어요.</p>
     <div class="filter-chips">

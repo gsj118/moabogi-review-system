@@ -41,6 +41,11 @@ public class RecordService {
      * @return 감상일 입력과 미래 날짜 검증에 사용할 날짜
      */
     public LocalDate today() {return LocalDate.now(clock);}
+    /** 조회 조건과 페이지가 바뀌어도 작품 상세에는 회원의 최근 감상 두 건을 표시합니다. */
+    public List<Map<String,Object>> recentForWork(long userId, long workId) {
+        return mapper.recentForWork(userId, workId);
+    }
+
     /**
      * @brief 회원 소유의 감상 기록을 검증된 조건과 보정된 페이지로 조회합니다.
      * @details 전체 이력에서 정한 순번과 이전 유효 평점을 유지하고 현재 평점과의 차이를 보충합니다.

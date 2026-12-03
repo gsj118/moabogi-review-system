@@ -38,18 +38,18 @@ async function assertField(p,id,value){
  for(const value of ['0','0.7','5.5','문자"><script>']){
   await p.goto(base+'/records/new?workId='+work+'&action=PAST');await p.locator('#viewedOn').fill('2026-03-01');await p.locator('#review').fill('평점 오류 뒤에도 보존할 초안');
   await p.locator('#rating').evaluate((s,v)=>{s.add(new Option(v,v));s.value=v;},value);
-  check('invalid rating rejected '+value,await submit(p,'감상 기록 저장')===400);await assertField(p,'rating',value);
+  check('invalid rating rejected '+value,await submit(p,'과거 감상 저장')===400);await assertField(p,'rating',value);
   check('invalid rating keeps draft and action '+value,await p.locator('#review').inputValue()==='평점 오류 뒤에도 보존할 초안'&&await p.locator('[name=action][value=PAST]').isChecked());
   check('no injected script in select '+value,await p.locator('#rating script').count()===0);
  }
  await p.bringToFront();await p.screenshot({path:path.join(out,'after-rating-error-1440.png'),fullPage:true});
- await p.locator('#rating').selectOption('0.5');check('rating recovery saves lower boundary',await submit(p,'감상 기록 저장')===200&&/\/records\/\d+$/.test(p.url()));
+ await p.locator('#rating').selectOption('0.5');check('rating recovery saves lower boundary',await submit(p,'과거 감상 저장')===200&&/\/records\/\d+$/.test(p.url()));
  const recovered=Number(p.url().split('/').pop());check('recovered rating persisted exactly',sql('SELECT rating FROM viewing_record WHERE id='+recovered)==='0.5');
  await p.goto(base+'/records/new?workId='+work+'&action=PAST');await p.locator('#viewedOn').evaluate(e=>e.type='text');await p.locator('#viewedOn').fill('2026-02-30');await p.locator('#rating').selectOption('5.0');await p.locator('#review').fill('날짜 복구 초안');
- check('malformed date rejected',await submit(p,'감상 기록 저장')===400);await assertField(p,'viewedOn','2026-02-30');
+ check('malformed date rejected',await submit(p,'과거 감상 저장')===400);await assertField(p,'viewedOn','2026-02-30');
  check('date error preserves rating and review',await p.locator('#rating').inputValue()==='5.0'&&await p.locator('#review').inputValue()==='날짜 복구 초안');
  await p.getByRole('button',{name:'오늘',exact:true}).click();check('date shortcut recovers invalid text',await p.locator('#viewedOn').inputValue()===await p.locator('#viewedOn').getAttribute('max'));
- check('date recovery saves upper boundary',await submit(p,'감상 기록 저장')===200);
+ check('date recovery saves upper boundary',await submit(p,'과거 감상 저장')===200);
  const dateRecovered=Number(p.url().split('/').pop());
  await p.goto(base+'/records/'+dateRecovered+'/edit');const overlong='가'.repeat(4001);await p.locator('#review').evaluate(e=>e.removeAttribute('maxlength'));await p.locator('#review').fill(overlong);
  check('overlong review rejected',await submit(p,'수정 저장')===400);await assertField(p,'review',overlong);
@@ -59,14 +59,20 @@ async function assertField(p,id,value){
  await stale.locator('#review').fill('충돌 후 보존할 초안\n한글과 줄바꿈');await stale.locator('#rating').selectOption('0.5');check('stale edit conflicts',await submit(stale,'수정 저장')===409);
  check('conflict preserves full draft and rating',await stale.locator('#review').inputValue()==='충돌 후 보존할 초안\n한글과 줄바꿈'&&await stale.locator('#rating').inputValue()==='0.5');
  check('conflict cannot resubmit stale version',await stale.getByRole('button',{name:'수정 저장',exact:true}).count()===0&&await stale.locator('#review').getAttribute('readonly')!==null);
- check('latest blank review is explicit',await stale.locator('[aria-label="동시 수정 복구"] .review-text').innerText()==='감상평 없음');
+ const conflict = stale.getByRole('region', {name:'최신 기록과 작성 중인 내용을 비교하세요.'});
+ check('latest blank review is explicit',await conflict.locator('.review-text').innerText()==='감상평 없음');
  const [popup]=await Promise.all([stale.waitForEvent('popup'),stale.getByRole('link',{name:'최신 기록 다시 편집 (새 창)',exact:true}).click()]);await popup.waitForLoadState();check('conflict recovery opens actual latest editor',await popup.locator('#rating').inputValue()==='5.0'&&await popup.locator('#review').inputValue()==='');await popup.close();
  // Restore this fixture's rating so the scoped expected values stay independent.
  sql('UPDATE viewing_record SET rating=4.0 WHERE id='+ids[1]);
  const conditions={keyword:'긴한글<&"',mediaType:'MOVIE',genreId:String(fixture.genre_id),workId:String(work),from:'2026-02-02',to:'2026-02-03',sort:'recent'};
  const stats='/stats?'+new URLSearchParams(conditions);await p.goto(base+stats);
  check('activity metrics distinguish records works and rewatches',JSON.stringify(await p.locator('.metric>strong').allTextContents())===JSON.stringify(['2건','1개','1개','2회']));
- check('latest NULL uses in-period rated source',await p.locator('.genre-rating').filter({hasText:'드라마'}).innerText().then(t=>t.includes('n=1')&&t.includes('표본 적음')&&t.includes('4.00'))&&await p.locator('#rated-percent').innerText()==='50%');
+ const dramaRating = p.locator('.genre-rating').filter({hasText:'드라마'});
+ check('latest NULL uses in-period rated source',
+   await dramaRating.locator('.genre-sample').innerText()==='평가 작품 1개' &&
+   await dramaRating.locator('.genre-average').innerText()==='평균 4.00점' &&
+   (await dramaRating.innerText()).includes('표본 적음') &&
+   await p.locator('#rated-percent').innerText()==='50%');
  const source=p.getByRole('link',{name:'원본 보기 →',exact:true});check('representative points to actual rated record',(await source.getAttribute('href'))==='/records/'+ids[1]);
  const recordLink=p.locator('.stats-records-link'),u=new URL(await recordLink.getAttribute('href'),base);
  check('source list preserves all conditions without page',!u.searchParams.has('page')&&Object.entries(conditions).every(([k,v])=>u.searchParams.get(k)===v));
@@ -77,7 +83,7 @@ async function assertField(p,id,value){
  for(const width of [1440,390,320]){
   await p.setViewportSize({width,height:width===1440?1000:844});await stale.setViewportSize({width,height:width===1440?1000:844});
   for(const [name,url] of screens){check(name+' HTTP200 '+width,(await p.goto(base+url)).status()===200);check(name+' fits viewport '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.bringToFront();await p.screenshot({path:path.join(out,'after-'+name+'-'+width+'.png'),fullPage:true});}
-  await p.goto(base+'/records/new?workId='+work);await p.locator('#rating').evaluate(s=>{s.add(new Option('0','0'));s.value='0';});check('rating error HTTP400 '+width,await submit(p,'감상 기록 저장')===400);check('error fits viewport '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.bringToFront();await p.screenshot({path:path.join(out,'after-error-'+width+'.png'),fullPage:true});
+  await p.goto(base+'/records/new?workId='+work);await p.locator('#rating').evaluate(s=>{s.add(new Option('0','0'));s.value='0';});check('rating error HTTP400 '+width,await submit(p,'과거 감상 저장')===400);check('error fits viewport '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.bringToFront();await p.screenshot({path:path.join(out,'after-error-'+width+'.png'),fullPage:true});
   check('conflict fits viewport '+width,await stale.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await stale.bringToFront();await stale.screenshot({path:path.join(out,'after-conflict-'+width+'.png'),fullPage:true});
  }
  await stale.close();check('no JavaScript errors',report.errors.length===0);report.passed=true;report.count=report.cases.length;

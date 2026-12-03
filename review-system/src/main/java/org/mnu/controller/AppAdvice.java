@@ -1,6 +1,7 @@
 package org.mnu.controller;
 
 import java.util.*;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.mnu.domain.InputError;
 import org.mnu.domain.QueryFilter;
@@ -9,6 +10,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
@@ -60,10 +62,33 @@ public class AppAdvice {
     /**
      * @brief 사용자 오류의 메시지와 지정된 HTTP 상태를 공통 오류 화면에 반영합니다.
      * @param e 안내 메시지와 상태를 가진 입력 오류
+     * @param request 실패한 작업의 MVC 경로를 제공하는 요청
      * @param response 오류 HTTP 상태를 설정할 응답
      * @return error 뷰와 사용자 안내 모델
      */
-    @ExceptionHandler(InputError.class) public ModelAndView input(InputError e,HttpServletResponse response){response.setStatus(e.getStatus());ModelAndView view=new ModelAndView("error");view.addObject("message",e.getMessage());return view;}
+    @ExceptionHandler(InputError.class)
+    public ModelAndView input(InputError e, HttpServletRequest request, HttpServletResponse response) {
+        response.setStatus(e.getStatus());
+        ModelAndView view = new ModelAndView("error", "message", e.getMessage());
+        if (e.getStatus() == HttpServletResponse.SC_NOT_FOUND) {
+            String route = String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
+            if (route.startsWith("/works/") || route.startsWith("/admin/works/") || route.equals("/records/new")) {
+                return missing(view, e.getMessage(), "작품 찾기에서 제목으로 다시 찾아보세요.", "/works", "작품 찾기");
+            }
+            if (route.startsWith("/records/")) {
+                return missing(view, e.getMessage(), "감상 기록에서 다른 회차를 선택해 주세요.", "/records", "감상 기록");
+            }
+            if (route.startsWith("/admin/genres/")) {
+                return missing(view, e.getMessage(), "등록된 장르 목록을 다시 확인해 주세요.", "/admin/genres", "공용 장르 관리");
+            }
+        }
+        return view;
+    }
+
+    private ModelAndView missing(ModelAndView view, String title, String help, String path, String label) {
+        return view.addObject("errorTitle", title).addObject("message", help)
+                .addObject("recoveryPath", path).addObject("recoveryLabel", label);
+    }
     /**
      * @brief 바인딩·인자 형식·필수값 오류를 HTTP 400의 공통 안내로 변환합니다.
      * @param e Spring MVC 입력 바인딩 또는 요청 인자 오류

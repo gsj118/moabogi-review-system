@@ -1,5 +1,8 @@
 package org.mnu.controller;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import org.springframework.core.SpringVersion;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -37,9 +40,17 @@ public class HomeController {
      */
     @GetMapping("/")
     public String home(Authentication auth,Model model) {
-        QueryFilter q=new QueryFilter();q.setFrom(records.today().withDayOfMonth(1).toString());q.setTo(records.today().toString());
+        LocalDate today = records.today();
+        QueryFilter q = new QueryFilter();
+        q.setFrom(today.withDayOfMonth(1).toString());
+        q.setTo(today.toString());
         model.addAttribute("report",stats.report(Current.id(auth),q));
-        model.addAttribute("recent",records.list(Current.id(auth),new QueryFilter()));
+        List<Map<String,Object>> page = records.list(Current.id(auth), new QueryFilter());
+        List<Map<String,Object>> recent = page.subList(0, Math.min(3, page.size()));
+        for (Map<String,Object> row : recent) {
+            row.put("reviewPreview", ReviewExcerpt.firstLine(row.get("review")));
+        }
+        model.addAttribute("recent", recent);
         model.addAttribute("filter",q);model.addAttribute("pageTitle","나의 감상 공간");
         return "home";
     }

@@ -52,17 +52,27 @@ async function login(p){await p.goto(base+'/login');await p.locator('#username')
  await p.goto(base+'/records/new?workId='+f.conflict_work_id+'&action=PAST');
  await p.evaluate(()=>{window.__pageRestores=[];addEventListener('pageshow',e=>window.__pageRestores.push(e.persisted));});
  await p.locator('#review').fill('뒤로가기 후에도 저장 방식을 확인합니다.');
- await Promise.all([p.waitForURL(/\/records\/\d+$/),p.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+ await Promise.all([p.waitForURL(/\/records\/\d+$/),p.getByRole('button',{name:'과거 감상 저장',exact:true}).click()]);
  const savedId=Number(p.url().split('/').pop());
  check('save success identifies preserved current state',await p.locator('.notice.success').innerText().then(t=>t.includes('현재 상태는 유지')));
  await p.goBack();
- check('real browser Back retains save explanation and usable submit',await p.locator('#save-effect').count()===1&&await p.getByRole('button',{name:'감상 기록 저장',exact:true}).isEnabled()&&await p.locator('.submit-progress').count()===0);
+ check('real browser Back retains save explanation and usable submit',await p.locator('#save-effect').count()===1&&await p.getByRole('button',{name:'과거 감상 저장',exact:true}).isEnabled()&&await p.locator('.submit-progress').count()===0);
  report.realBackPersistedEvents=await p.evaluate(()=>window.__pageRestores||[]);
  // Exercise persisted=true deterministically even when Chromium chooses a fresh document.
  await p.evaluate(()=>{const form=document.querySelector('form[data-progress]');form.dataset.submitting='true';const m=document.createElement('p');m.className='submit-progress';m.setAttribute('role','status');form.appendChild(m);form.querySelector('button[type=submit]').disabled=true;dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
- check('persisted pageshow clears only progress and preserves save effect',await p.locator('#save-effect').count()===1&&await p.locator('.submit-progress').count()===0&&await p.getByRole('button',{name:'감상 기록 저장',exact:true}).isEnabled());
+ check('persisted pageshow clears only progress and preserves save effect',await p.locator('#save-effect').count()===1&&await p.locator('.submit-progress').count()===0&&await p.getByRole('button',{name:'과거 감상 저장',exact:true}).isEnabled());
  await p.locator('input[name=action][value=COMPLETE]').check();
  check('restored save explanation responds to action choice',await p.locator('#save-effect').innerText().then(t=>t.includes('현재 상태를 완료로 변경')));
+ check('restored form names the selected completion action',await p.getByRole('button',{name:'완료하고 기록 저장',exact:true}).isEnabled());
+ await p.setViewportSize({width:768,height:844});
+ await p.goto(base+'/works/'+f.page_work_id);
+ const tableAtTablet=await p.locator('.record-table').evaluate(table=>{
+   const link=table.querySelector('.record-open a');
+   link.focus();
+   table.scrollLeft=table.scrollWidth;
+   return {doc:document.documentElement.scrollWidth,viewport:innerWidth,scroll:table.scrollLeft,focused:link===document.activeElement};
+ });
+ check('tablet history scroll stays inside the table',tableAtTablet.doc===tableAtTablet.viewport&&tableAtTablet.scroll>0&&tableAtTablet.focused);
  // Maximum permitted continuous strings expose wrapping that short Korean samples miss.
  const longTitle='LongUnbrokenMovieTitle'.repeat(9).slice(0,200),longName='LongMemberName'.repeat(5).slice(0,60);
  sql('UPDATE work SET title='+hex(longTitle)+' WHERE id='+f.conflict_work_id+';UPDATE app_user SET name='+hex(longName)+' WHERE id='+f.user_ids[0]);

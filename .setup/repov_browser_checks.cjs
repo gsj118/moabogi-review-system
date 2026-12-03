@@ -22,7 +22,8 @@ async function saveRecord(page, workId, rating, action) {
   await page.locator('#viewedOn').fill('2026-10-10'); await page.locator('#rating').selectOption(rating);
   await page.locator('#review').fill('<script>alert("unsafe")</script> 한글 감상 😀');
   const payload={workId:String(workId),viewedOn:'2026-10-10',rating,review:'<script>alert("unsafe")</script> 한글 감상 😀',action,token:await page.locator('input[name=token]').inputValue(),_csrf:await csrf(page)};
-  await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+  const saveLabel = action === 'COMPLETE' ? '완료하고 기록 저장' : '과거 감상 저장';
+  await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:saveLabel,exact:true}).click()]);
   return {id:Number(page.url().split('/').pop()),payload};
 }
 (async()=>{
@@ -61,7 +62,7 @@ async function saveRecord(page, workId, rating, action) {
     const futureDate=new Date(Date.parse(serverToday+'T00:00:00Z')+86400000).toISOString().slice(0,10);
     for(let n=0;n<3;n++){
       await page.locator('#viewedOn').fill(futureDate);const start=Date.now();
-      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'과거 감상 저장',exact:true}).click()]);
       await page.locator('.notice.error').waitFor();const visible=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(Date.now())))));
       report.input_error_render_ms.push(visible-start);check('future date error render '+(n+1)+' within 3 seconds',visible-start<=3000);
       check('error preserves viewing date input '+(n+1),await page.locator('#viewedOn').inputValue()===futureDate);
@@ -109,7 +110,7 @@ async function improvements(page,context,workId,firstId) {
  await page.getByRole('button',{name:'어제',exact:true}).click();const today=await page.locator('#viewedOn').getAttribute('max');check('yesterday shortcut uses server calendar',await page.locator('#viewedOn').inputValue()===new Date(Date.parse(today+'T12:00:00Z')-86400000).toISOString().slice(0,10));await page.getByRole('button',{name:'오늘',exact:true}).click();check('today shortcut uses server calendar',await page.locator('#viewedOn').inputValue()===today);
  await page.locator('input[name=action][value=PAST]').check();check('save effect explicitly keeps current state',(await page.locator('#save-effect').innerText()).includes('완료 유지'));
  await page.locator('#review').fill('한글😀');check('counter matches server UTF16 limit',await page.locator('#review-count').innerText()==='4 / 4,000자');
- async function add(date,rating,review){await page.goto(base+'/records/new?workId='+workId+'&action=PAST');await page.locator('#viewedOn').fill(date);await page.locator('#rating').selectOption(rating);await page.locator('#review').fill(review);await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);return Number(page.url().split('/').pop());}
+ async function add(date,rating,review){await page.goto(base+'/records/new?workId='+workId+'&action=PAST');await page.locator('#viewedOn').fill(date);await page.locator('#rating').selectOption(rating);await page.locator('#review').fill(review);await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'과거 감상 저장',exact:true}).click()]);return Number(page.url().split('/').pop());}
  const past=await add('2026-09-20','4.0','과거의 생각');await add('2026-10-12','','미평점도 독립적인 감상');const latest=await add('2026-10-13','4.5','이번에는 달라진 생각');
  check('saved record skips intermediate null for ratingchange',(await page.locator('.rating-change').innerText())==='이전보다 +1.5점');check('saved detail distinguishes event and fullhistory',(await page.locator('.history-summary').innerText()).includes('4건'));
  await page.screenshot({path:path.join(output,'after-record-detail.png'),fullPage:true});

@@ -148,7 +148,14 @@ public class RecordController {
      * @return record-delete 뷰 이름
      * @throws InputError 본인 소유의 해당 기록을 찾을 수 없는 경우
      */
-    @GetMapping("/records/{id}/delete") public String confirmDelete(Authentication auth,@PathVariable long id,Model model){model.addAttribute("record",records.get(Current.id(auth),id));model.addAttribute("pageTitle","감상 기록 삭제 확인");return "record-delete";}
+    @GetMapping("/records/{id}/delete")
+    public String confirmDelete(Authentication auth, @PathVariable long id, Model model) {
+        Map<String,Object> record = records.get(Current.id(auth), id);
+        model.addAttribute("record", record);
+        model.addAttribute("reviewExcerpt", ReviewExcerpt.firstSentence(record.get("review")));
+        model.addAttribute("pageTitle", "감상 기록 삭제 확인");
+        return "record-delete";
+    }
     /**
      * @brief 본인 감상 기록만 삭제하고 공용 작품과 현재 상태를 유지한 채 목록으로 이동합니다.
      * @param auth 로그인 회원의 인증 정보

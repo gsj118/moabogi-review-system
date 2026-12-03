@@ -44,8 +44,24 @@ public class AuthController {
      * @param redirect 가입 성공 표시를 전달할 리다이렉트 속성
      * @return 성공하면 로그인 리다이렉트, 입력 오류이면 signup 뷰
      */
-    @PostMapping("/signup") public String register(@ModelAttribute("signupForm") SignupForm form,BindingResult binding,Model model,HttpServletResponse response,RedirectAttributes redirect){
-        try{if(binding.hasErrors())throw new InputError("가입 정보를 확인하세요.");accounts.register(form);redirect.addAttribute("registered","");return "redirect:/login";}
-        catch(InputError e){form.setPassword("");model.addAttribute("message",e.getMessage());model.addAttribute("pageTitle","회원가입");response.setStatus(e.getStatus());return "signup";}
+    @PostMapping("/signup")
+    public String register(@ModelAttribute("signupForm") SignupForm form, BindingResult binding,
+                           Model model, HttpServletResponse response, RedirectAttributes redirect) {
+        try {
+            if (binding.hasErrors()) {
+                String field = binding.hasFieldErrors() ? binding.getFieldError().getField() : null;
+                throw new InputError("가입 정보를 확인하세요.", field);
+            }
+            accounts.register(form);
+            redirect.addAttribute("registered", "");
+            return "redirect:/login";
+        } catch (InputError e) {
+            form.setPassword("");
+            model.addAttribute("message", e.getMessage());
+            model.addAttribute("signupErrorField", e.getField());
+            model.addAttribute("pageTitle", "회원가입");
+            response.setStatus(e.getStatus());
+            return "signup";
+        }
     }
 }

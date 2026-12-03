@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageHandlesMessage" value="${true}"/>
-<%@ include file="common/header.jspf" %>
+<c:set var="journalPage" value="catalog-external" scope="request"/>
 <c:set var="searchTerm" value="${empty query ? param.query : query}"/>
 <c:set var="typeInput" value="${empty mediaType ? param.mediaType : mediaType}"/>
 <c:set var="searchType" value="${typeInput == 'TV' ? 'TV' : 'MOVIE'}"/>
@@ -9,8 +9,15 @@
   <c:if test="${not empty searchTerm}"><c:param name="keyword" value="${searchTerm}"/></c:if>
   <c:if test="${typeInput == 'MOVIE' || typeInput == 'TV'}"><c:param name="mediaType" value="${searchType}"/></c:if>
 </c:url>
-<c:url var="manualUrl" value="/works/new"><c:param name="title" value="${searchTerm}"/></c:url>
+<c:url var="manualUrl" value="/works/new">
+  <c:param name="title" value="${searchTerm}"/>
+  <c:if test="${typeInput == 'MOVIE' || typeInput == 'TV'}"><c:param name="mediaType" value="${searchType}"/></c:if>
+</c:url>
 
+<c:set var="catalogBackUrl" value="${localUrl}"/>
+<%@ include file="common/header.jspf" %>
+<div class="catalog-subpage">
+<h1>TMDB 작품 검색</h1>
 <section class="panel pad form-card" aria-label="TMDB 작품 검색">
   <c:choose>
     <c:when test="${not externalSearchEnabled || errorType == 'NOT_CONFIGURED'}">
@@ -115,4 +122,5 @@
   <a href="https://www.themoviedb.org/"><img src="<c:url value='/resources/images/tmdb-logo.svg'/>" width="76" alt="TMDB"></a>
   <p class="muted small-text" lang="en">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
 </section>
+</div>
 <%@ include file="common/footer.jspf" %>

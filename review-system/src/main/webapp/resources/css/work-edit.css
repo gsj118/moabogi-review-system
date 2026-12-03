@@ -1,0 +1,88 @@
+.journal-work-edit .journal-shell {
+  width: calc(100% - 48px);
+  max-width: 1200px;
+}
+.journal-work-edit .journal-bar {
+  min-height: 60px;
+  padding-inline: 0;
+  border-bottom: 1px solid var(--green);
+}
+.work-edit-page {
+  max-width: 960px;
+  margin-inline: auto;
+  padding-block: clamp(24px, 3vw, 42px) 24px;
+}
+.work-edit-page h1 {
+  margin: 0;
+  font: 600 var(--text-cover)/1.3 var(--font-reading);
+}
+.work-edit-form > .muted {
+  margin: 10px 0 24px;
+  word-break: keep-all;
+}
+.work-edit-form > .notice.error {
+  margin-bottom: 20px;
+  padding: 8px 14px;
+  border: 0;
+  border-inline-start: 2px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+}
+.work-edit-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px 40px;
+  align-items: start;
+  padding-block: 22px 24px;
+  border-block: 1px solid var(--line);
+}
+.work-edit-metadata {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.work-edit-fields .field {
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+}
+.work-edit-fields .two-column {
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.work-edit-fields .field :is(label, legend) { font-size: var(--text-meta); }
+.work-edit-fields .field legend { margin-bottom: 4px; }
+.work-edit-fields .field :is(.required, .optional, small) { font-size: var(--text-meta); }
+.work-edit-fields .field :is(input:not([type=checkbox]), select, textarea) {
+  border-radius: 0;
+  min-width: 0;
+  border-color: var(--muted);
+  background-color: transparent;
+}
+.work-edit-fields textarea {
+  display: block;
+  height: 12rem;
+  max-width: 100%;
+}
+.work-edit-fields .checkbox-grid { gap: 0 18px; }
+.work-edit-fields .check {
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.work-edit-fields .check input { margin: 0; }
+.work-edit-fields .field textarea { font: 400 var(--text-body)/1.65 var(--font-reading); }
+.work-edit-actions { margin-top: 20px; }
+.work-edit-actions .button { border-radius: 0; }
+.work-edit-actions .button.secondary { border-color: var(--line); background: transparent; }
+.work-edit-actions .button.secondary:hover { border-color: var(--green); }
+@media (min-width: 1024px) {
+  .work-edit-fields { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); }
+}
+@media (max-width: 760px) {
+  .journal-work-edit .journal-shell { width: calc(100% - 36px); }
+  .journal-work-edit .journal-bar { min-height: 48px; }
+  .work-edit-form > .muted { margin-bottom: 18px; }
+  .work-edit-fields { row-gap: 20px; }
+  .work-edit-fields .two-column { gap: 12px; }
+}

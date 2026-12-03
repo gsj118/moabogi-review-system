@@ -1,0 +1,53 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="isJournalList" value="${journalPage == 'records' || journalPage == 'states'}"/>
+<div class="journal-shell">
+  <header class="journal-bar">
+    <c:choose>
+      <c:when test="${isJournalList}">
+        <a class="journal-wordmark" href="<c:url value='/'/>">모아보기</a>
+        <nav class="lists-desktop-nav" aria-label="주요 화면">
+          <a href="<c:url value='/works'/>">작품 찾기</a>
+          <a href="<c:url value='/records'/>" ${journalPage == 'records' ? 'aria-current="page"' : ''}>감상 기록</a>
+          <a href="<c:url value='/states'/>" ${journalPage == 'states' ? 'aria-current="page"' : ''}>현재 시청 상태</a>
+          <a href="<c:url value='/stats'/>">통계</a>
+        </nav>
+      </c:when>
+      <c:when test="${journalPage == 'catalog' || journalPage == 'login' || journalPage == 'signup'}">
+        <a class="journal-wordmark" href="<c:url value='/'/>">모아보기</a>
+      </c:when>
+      <c:when test="${journalPage == 'catalog-form' || journalPage == 'catalog-external'}">
+        <a class="journal-back" href="<c:out value='${catalogBackUrl}'/>"><span aria-hidden="true">‹</span> 작품 찾기</a>
+      </c:when>
+      <c:when test="${journalPage == 'work' || journalPage == 'home' || journalPage == 'stats' || journalPage == 'genres'}">
+        <a class="journal-wordmark" href="<c:url value='/'/>">모아보기</a>
+        <a class="journal-find" href="<c:url value='/works'/>">작품 찾기</a>
+      </c:when>
+      <c:when test="${journalPage == 'delete'}">
+        <a class="journal-back" href="<c:url value='/records/${record.id}'/>"><span aria-hidden="true">‹</span> 감상 원문</a>
+      </c:when>
+      <c:when test="${journalPage == 'work-edit'}">
+        <a class="journal-back" href="<c:out value='${cancelUrl}'/>"><span aria-hidden="true">‹</span> 작품 상세</a>
+      </c:when>
+      <c:otherwise>
+        <c:set var="backWorkId" value="${journalPage == 'result' ? record.workId : work.id}"/>
+        <a class="journal-back" href="<c:url value='/works/${backWorkId}'/>"><span aria-hidden="true">‹</span> 작품 상세</a>
+      </c:otherwise>
+    </c:choose>
+    <c:if test="${journalPage != 'login' && journalPage != 'signup'}">
+    <details class="journal-menu">
+      <summary>메뉴</summary>
+      <div class="journal-menu-sheet">
+        <c:if test="${journalPage == 'home' || journalPage == 'stats' || isJournalList}">
+          <sec:authentication property="principal.displayName" var="memberName"/>
+          <div class="account"><strong><c:out value="${memberName}"/></strong></div>
+        </c:if>
+        <%@ include file="primary-nav.jspf" %>
+        <form action="<c:url value='/logout'/>" method="post">
+          <%@ include file="csrf.jspf" %>
+          <button type="submit" class="text-button">로그아웃</button>
+        </form>
+      </div>
+    </details>
+    </c:if>
+  </header>
+  <main id="content" class="main journal-main">

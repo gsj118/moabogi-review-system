@@ -22,7 +22,8 @@ async function saveRecord(page, workId, rating, action) {
   await page.locator('#viewedOn').fill('2026-10-10'); await page.locator('#rating').selectOption(rating);
   await page.locator('#review').fill('<script>alert("unsafe")</script> 한글 감상 😀');
   const payload={workId:String(workId),viewedOn:'2026-10-10',rating,review:'<script>alert("unsafe")</script> 한글 감상 😀',action,token:await page.locator('input[name=token]').inputValue(),_csrf:await csrf(page)};
-  await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+  const saveLabel = action === 'COMPLETE' ? '완료하고 기록 저장' : '과거 감상 저장';
+  await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:saveLabel,exact:true}).click()]);
   return {id:Number(page.url().split('/').pop()),payload};
 }
 (async()=>{
@@ -61,7 +62,7 @@ async function saveRecord(page, workId, rating, action) {
     const futureDate=new Date(Date.parse(serverToday+'T00:00:00Z')+86400000).toISOString().slice(0,10);
     for(let n=0;n<3;n++){
       await page.locator('#viewedOn').fill(futureDate);const start=Date.now();
-      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'과거 감상 저장',exact:true}).click()]);
       await page.locator('.notice.error').waitFor();const visible=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(Date.now())))));
       report.input_error_render_ms.push(visible-start);check('future date error render '+(n+1)+' within 3 seconds',visible-start<=3000);
       check('error preserves viewing date input '+(n+1),await page.locator('#viewedOn').inputValue()===futureDate);

@@ -10,7 +10,7 @@ async function saveRecord(page, work, day, rating, review) {
   await page.locator('#viewedOn').fill(day);
   await page.locator('#rating').selectOption(rating);
   await page.locator('#review').fill(review);
-  await submit(page, page.getByRole('button', {name: '감상 기록 저장', exact: true}));
+  await submit(page, page.getByRole('button', {name: '과거 감상 저장', exact: true}));
   return idOf(page.url(), 'records');
 }
 
@@ -53,7 +53,7 @@ async function scenario({page, browser, report, check}) {
   await page.setViewportSize({width: 390, height: 844});
   const top = await current.boundingBox(), below = await previous.boundingBox();
   check('mobile current before previous', top.y + top.height <= below.y && Math.abs(top.x - below.x) < 1, true);
-  await page.locator('.form-card').first().screenshot({path: path.join(out, 'comparison-390.png')});
+  await page.locator('.record-sheet').screenshot({path: path.join(out, 'comparison-390.png')});
   for (const [link, id, review] of [[previousLink,b,reviews[1]], [basisLink,a,reviews[0]]]) {
     await go(page, p(c));
     await link.focus();

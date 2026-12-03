@@ -80,6 +80,8 @@ public interface WorkMapper {
      * @return 삽입된 행 수
      */
     int createGenre(String name);
+    /** 이름을 변경하는 트랜잭션 동안 해당 장르를 잠그고 변경 전 이름을 읽습니다. */
+    String genreNameForUpdate(long id);
     /**
      * @brief 지정한 공용 장르의 이름을 갱신합니다.
      * @param id 장르 식별자

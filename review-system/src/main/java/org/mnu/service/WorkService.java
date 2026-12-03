@@ -146,9 +146,24 @@ public class WorkService {
      * @param id 변경할 장르 식별자
      * @param name 변경할 장르명
      * @param administrator 인증 정보에서 판정한 관리자 여부
+     * @return 변경 직전의 장르명
      * @throws InputError 권한, 장르명, 중복 오류 또는 대상 장르가 없는 경우
      */
-    @Transactional public void renameGenre(long id,String name,boolean administrator) {admin(administrator);protectUnclassified(id);try {if(mapper.renameGenre(id,genreName(name))!=1)throw new InputError("장르를 찾을 수 없습니다.",404);}catch(DataIntegrityViolationException e){throw new InputError("이미 등록된 장르입니다.");}}
+    @Transactional
+    public String renameGenre(long id, String name, boolean administrator) {
+        admin(administrator);
+        protectUnclassified(id);
+        String newName = genreName(name);
+        String previousName = mapper.genreNameForUpdate(id);
+        if (previousName == null) throw new InputError("장르를 찾을 수 없습니다.", 404);
+        if (previousName.equals(newName)) return previousName;
+        try {
+            mapper.renameGenre(id, newName);
+        } catch (DataIntegrityViolationException e) {
+            throw new InputError("이미 등록된 장르입니다.");
+        }
+        return previousName;
+    }
     /**
      * @brief 관리자 권한으로 작품에 연결되지 않은 장르를 삭제합니다.
      * @param id 삭제할 장르 식별자

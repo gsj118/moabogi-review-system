@@ -36,7 +36,7 @@ public class StatsController {
      * @return stats 뷰 이름
      */
     @GetMapping("/stats") public String stats(Authentication auth,@ModelAttribute("filter") QueryFilter q,BindingResult binding,Model model,HttpServletResponse response){
-        model.addAttribute("genres",works.genres());model.addAttribute("pageTitle","기록으로 보는 나의 취향");
+        model.addAttribute("genres",works.genres());model.addAttribute("pageTitle","나의 통계");
         try{if(binding.hasErrors())throw new InputError("통계 조회 조건을 확인하고 다시 조회하세요.");model.addAttribute("report",stats.report(Current.id(auth),q));}
         catch(InputError e){model.addAttribute("message",e.getMessage()+" 조건을 수정한 뒤 다시 조회하세요.");response.setStatus(e.getStatus());}
         return "stats";

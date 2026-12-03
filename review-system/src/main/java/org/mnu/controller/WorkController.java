@@ -99,14 +99,44 @@ public class WorkController {
      * @param response 오류 HTTP 상태를 설정할 응답
      * @return works 뷰 이름
      */
-    @GetMapping("/works") public String list(Authentication auth,@ModelAttribute("filter") QueryFilter q,BindingResult binding,Model model,HttpServletResponse response){model.addAttribute("genres",works.genres());model.addAttribute("listPath","/works");model.addAttribute("pageTitle","작품 찾기");try{if(binding.hasErrors())throw new InputError("검색 조건을 확인하세요.");List<Map<String,Object>> found=works.list(Current.id(auth),q);model.addAttribute("works",found);List<Long> ids=new ArrayList<Long>();for(Map<String,Object> row:found)ids.add(((Number)row.get("id")).longValue());model.addAttribute("myWorks",records.workSummaries(Current.id(auth),ids));model.addAttribute("total",works.count(Current.id(auth),q));}catch(InputError e){model.addAttribute("queryError",true);model.addAttribute("message",e.getMessage());response.setStatus(e.getStatus());}return "works";}
+    @GetMapping("/works")
+    public String list(Authentication auth, @ModelAttribute("filter") QueryFilter q, BindingResult binding,
+                       Model model, HttpServletResponse response) {
+        model.addAttribute("genres", works.genres());
+        model.addAttribute("listPath", "/works");
+        model.addAttribute("pageTitle", "작품 찾기");
+        model.addAttribute("externalSearchEnabled", tmdb.isEnabled());
+        try {
+            if (binding.hasErrors()) throw new InputError("검색 조건을 확인하세요.");
+            long userId = Current.id(auth);
+            List<Map<String, Object>> found = works.list(userId, q);
+            List<Long> ids = new ArrayList<>();
+            for (Map<String, Object> work : found) ids.add(((Number) work.get("id")).longValue());
+            model.addAttribute("works", found);
+            model.addAttribute("myWorks", records.workSummaries(userId, ids));
+            model.addAttribute("total", works.count(userId, q));
+        } catch (InputError error) {
+            model.addAttribute("queryError", true);
+            model.addAttribute("message", error.getMessage());
+            response.setStatus(error.getStatus());
+        }
+        return "works";
+    }
     /**
      * @brief 전달된 검색 제목을 초안으로 삼아 공용 작품 직접 등록 폼을 만듭니다.
      * @param title 초기 제목이며 생략하면 빈 문자열
+     * @param mediaType 작품 찾기에서 고른 영화 또는 드라마 유형
      * @param model 화면에 전달할 모델
      * @return work-form 뷰 이름
      */
-    @GetMapping("/works/new") public String create(@RequestParam(defaultValue="") String title,Model model){WorkForm f=new WorkForm();f.setTitle(title);model.addAttribute("workForm",f);return workForm(model,false,0);}
+    @GetMapping("/works/new")
+    public String create(@RequestParam(defaultValue="") String title, @RequestParam(defaultValue="") String mediaType, Model model) {
+        WorkForm form = new WorkForm();
+        form.setTitle(title);
+        if ("MOVIE".equals(mediaType) || "TV".equals(mediaType)) form.setMediaType(mediaType);
+        model.addAttribute("workForm", form);
+        return workForm(model, false, 0);
+    }
     /**
      * @brief 장르 목록·신규 또는 수정 여부·작품 식별자를 작품 폼 모델에 채웁니다.
      * @param model 화면에 전달할 모델
@@ -139,7 +169,23 @@ public class WorkController {
      * @return work-detail 뷰 이름
      * @throws InputError 조건이 올바르지 않거나 작품을 찾을 수 없는 경우
      */
-    @GetMapping("/works/{id}") public String detail(Authentication auth,@PathVariable long id,@ModelAttribute("filter") QueryFilter q,BindingResult binding,Model model){if(binding.hasErrors())throw new InputError("조회 조건을 확인하세요.");q.setWorkId(id);model.addAttribute("work",works.get(id));model.addAttribute("records",records.list(Current.id(auth),q));model.addAttribute("total",records.count(Current.id(auth),q));model.addAttribute("listPath","/works/"+id);model.addAttribute("historySummary",records.workSummary(Current.id(auth),id));model.addAttribute("currentState",records.state(Current.id(auth),id));model.addAttribute("pageTitle","작품과 나의 이력");return "work-detail";}
+    @GetMapping("/works/{id}")
+    public String detail(Authentication auth, @PathVariable long id, @ModelAttribute("filter") QueryFilter q,
+                         BindingResult binding, Model model) {
+        if (binding.hasErrors()) throw new InputError("조회 조건을 확인하세요.");
+        long userId = Current.id(auth);
+        q.setWorkId(id);
+        model.addAttribute("work", works.get(id));
+        model.addAttribute("records", records.list(userId, q));
+        model.addAttribute("total", records.count(userId, q));
+        model.addAttribute("recentRecords", records.recentForWork(userId, id));
+        Map<String,Object> summary = records.workSummary(userId, id);
+        model.addAttribute("historySummary", summary);
+        model.addAttribute("currentState", summary.get("currentState"));
+        model.addAttribute("listPath", "/works/" + id);
+        model.addAttribute("pageTitle", "작품과 나의 이력");
+        return "work-detail";
+    }
     /**
      * @brief 인증 회원의 현재 상태만 변경하거나 해제하며 감상 기록은 유지합니다.
      * @param auth 로그인 회원의 인증 정보
@@ -193,33 +239,100 @@ public class WorkController {
      * @param model 화면에 전달할 모델
      * @return genres 뷰 이름
      */
-    @GetMapping("/admin/genres") public String genres(Model model){model.addAttribute("genres",works.genres());model.addAttribute("pageTitle","공용 장르 관리");return "genres";}
+    @GetMapping("/admin/genres")
+    public String genres(Model model) {
+        return genrePage(model, works.genres());
+    }
+
+    private String genrePage(Model model, List<Map<String, Object>> genres) {
+        model.addAttribute("genres", genres);
+        model.addAttribute("pageTitle", "공용 장르 관리");
+        return "genres";
+    }
+
+    /** 등록 또는 수정 입력 오류와 삭제 충돌을 해당 장르 양식에 표시합니다. */
+    private String genreError(InputError error, Model model, HttpServletResponse response,
+                              String action, Long genreId, String draft) {
+        int status = error.getStatus();
+        if (status != HttpServletResponse.SC_BAD_REQUEST && status != HttpServletResponse.SC_CONFLICT) {
+            throw error;
+        }
+        List<Map<String, Object>> genres = works.genres();
+        if (genreId != null && genres.stream().noneMatch(row ->
+                ((Number) row.get("id")).longValue() == genreId.longValue())) {
+            throw new InputError("장르를 찾을 수 없습니다.", HttpServletResponse.SC_NOT_FOUND);
+        }
+        response.setStatus(status);
+        model.addAttribute("genreAction", action);
+        model.addAttribute("genreTargetId", genreId);
+        model.addAttribute("genreDraft", draft);
+        model.addAttribute("message", error.getMessage());
+        return genrePage(model, genres);
+    }
     /**
      * @brief 관리자 권한으로 공용 장르를 등록합니다.
      * @param auth 로그인 회원의 인증 정보
      * @param name 등록할 장르 이름
+     * @param model 입력값과 등록 오류 안내를 받을 모델
+     * @param response 오류 HTTP 상태를 설정할 응답
      * @param flash 리다이렉트 후 표시할 일회성 안내
-     * @return 장르 관리 화면 리다이렉트
-     * @throws InputError 관리자 권한이 없거나 장르 이름이 유효하지 않거나 중복인 경우
+     * @return 성공하면 장르 관리 리다이렉트, 입력 오류이면 장르 관리 뷰
      */
-    @PostMapping("/admin/genres") public String createGenre(Authentication auth,@RequestParam String name,RedirectAttributes flash){works.createGenre(name,Current.admin(auth));flash.addFlashAttribute("success","장르를 등록했습니다.");return "redirect:/admin/genres";}
+    @PostMapping("/admin/genres")
+    public String createGenre(Authentication auth, @RequestParam String name, Model model,
+                              HttpServletResponse response, RedirectAttributes flash) {
+        try {
+            works.createGenre(name, Current.admin(auth));
+        } catch (InputError error) {
+            return genreError(error, model, response, "create", null, name);
+        }
+        flash.addFlashAttribute("success", "장르를 등록했습니다.");
+        return "redirect:/admin/genres";
+    }
     /**
      * @brief 관리자 권한으로 기존 장르 이름을 변경합니다.
      * @param auth 로그인 회원의 인증 정보
      * @param id 변경할 장르 식별자
      * @param name 새 장르 이름
+     * @param model 입력값과 해당 행의 오류 안내를 받을 모델
+     * @param response 오류 HTTP 상태를 설정할 응답
      * @param flash 리다이렉트 후 표시할 일회성 안내
-     * @return 장르 관리 화면 리다이렉트
-     * @throws InputError 권한·장르 존재·이름 검증 또는 중복 검사에 실패한 경우
+     * @return 성공하면 장르 관리 리다이렉트, 입력 오류이면 장르 관리 뷰
      */
-    @PostMapping("/admin/genres/{id}") public String renameGenre(Authentication auth,@PathVariable long id,@RequestParam String name,RedirectAttributes flash){works.renameGenre(id,name,Current.admin(auth));flash.addFlashAttribute("success","장르를 수정했습니다.");return "redirect:/admin/genres";}
+    @PostMapping("/admin/genres/{id}")
+    public String renameGenre(Authentication auth, @PathVariable long id, @RequestParam String name,
+                              Model model, HttpServletResponse response, RedirectAttributes flash) {
+        String previousName;
+        try {
+            previousName = works.renameGenre(id, name, Current.admin(auth));
+        } catch (InputError error) {
+            return genreError(error, model, response, "rename", id, name);
+        }
+        String savedName = name.trim();
+        flash.addFlashAttribute("renamedGenreId", id);
+        flash.addFlashAttribute("genreRenameNotice", previousName.equals(savedName)
+                ? "장르명을 그대로 유지했습니다. " + savedName
+                : "장르명을 변경했습니다. " + previousName + " → " + savedName);
+        return "redirect:/admin/genres";
+    }
     /**
      * @brief 관리자 권한으로 작품에서 참조하지 않는 장르를 삭제합니다.
      * @param auth 로그인 회원의 인증 정보
      * @param id 삭제할 장르 식별자
+     * @param model 사용 중인 장르의 삭제 안내를 받을 모델
+     * @param response 오류 HTTP 상태를 설정할 응답
      * @param flash 리다이렉트 후 표시할 일회성 안내
-     * @return 장르 관리 화면 리다이렉트
-     * @throws InputError 관리자 권한이 없거나 작품이 참조 중인 경우
+     * @return 성공하면 장르 관리 리다이렉트, 작품이 참조 중이면 장르 관리 뷰
      */
-    @PostMapping("/admin/genres/{id}/delete") public String deleteGenre(Authentication auth,@PathVariable long id,RedirectAttributes flash){works.deleteGenre(id,Current.admin(auth));flash.addFlashAttribute("success","장르를 삭제했습니다.");return "redirect:/admin/genres";}
+    @PostMapping("/admin/genres/{id}/delete")
+    public String deleteGenre(Authentication auth, @PathVariable long id, Model model,
+                              HttpServletResponse response, RedirectAttributes flash) {
+        try {
+            works.deleteGenre(id, Current.admin(auth));
+        } catch (InputError error) {
+            return genreError(error, model, response, "delete", id, null);
+        }
+        flash.addFlashAttribute("success", "장르를 삭제했습니다.");
+        return "redirect:/admin/genres";
+    }
 }
