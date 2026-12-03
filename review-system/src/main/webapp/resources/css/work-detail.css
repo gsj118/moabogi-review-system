@@ -76,21 +76,12 @@
 .work-journal .journal-empty { font-size: var(--text-body); margin: 12px 0 16px; }
 .work-journal .journal-actions {
   margin-top: 8px;
-  border-block: 1px solid #727d71;
 }
 .work-journal .journal-actions a {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  align-items: stretch;
   min-height: 48px;
-  color: var(--green);
+  border-radius: 0;
   font-size: var(--text-control);
-  line-height: 1.5;
 }
-.work-journal .journal-actions a + a { border-top: 1px solid var(--work-rule); }
-.work-journal .journal-actions a > * { display: flex; align-items: center; padding: 9px 8px; }
-.work-journal .journal-actions small { border-left: 1px solid var(--work-rule); color: var(--muted); font-size: var(--text-meta); }
-.work-journal .journal-actions a:is(:hover,:focus-visible) { background: #efeedd; }
 .work-journal :is(.journal-entry, .journal-actions a):focus-visible { position: relative; z-index: 1; outline: 3px solid #785820; outline-offset: 1px; }
 .work-journal .work-synopsis { margin: 18px 0; }
 .work-journal .work-synopsis summary { padding: 9px 0; }

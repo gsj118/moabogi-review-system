@@ -22,6 +22,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.*;
 
@@ -243,6 +244,37 @@ public class ReviewSystemIT {
         assertEquals(original.getToken(), restored.getToken());
         assertEquals(workId, restored.getWorkId());
         assertEquals("PAST", restored.getAction());
+    }
+    @Test public void completionRequiresPostOptInEvenForLegacyFormLinks() throws Exception {
+        long workId = work("감상 남기기", "MOVIE");
+        UserDetails owner = accounts.loadUserByUsername("viewer_a");
+        MockHttpSession session = new MockHttpSession();
+        records.state(user, workId, "WATCHING");
+        int expectedCount = 0;
+        for (String action : Arrays.asList(null, "PAST", "COMPLETE")) {
+            MockHttpServletRequestBuilder entry = get("/records/new").param("workId", Long.toString(workId));
+            if (action != null) entry.param("action", action);
+            String formUrl = mvc.perform(entry.session(session).with(user(owner)))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+            RecordForm form = (RecordForm) mvc.perform(get(formUrl).session(session).with(user(owner)))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("recordForm");
+            assertEquals("PAST", form.getAction());
+            if ("COMPLETE".equals(action)) {
+                RecordForm oldDraft = (RecordForm) mvc.perform(get("/records/new")
+                    .param("workId", Long.toString(workId)).param("draft", form.getToken()).param("action", action)
+                    .session(session).with(user(owner))).andExpect(status().isOk())
+                    .andReturn().getModelAndView().getModel().get("recordForm");
+                assertEquals("PAST", oldDraft.getAction());
+                assertEquals(form.getToken(), oldDraft.getToken());
+            }
+
+            MockHttpServletRequestBuilder save = post("/records").param("workId", Long.toString(workId))
+                .param("viewedOn", "2026-10-10").param("token", form.getToken());
+            if (action != null) save.param("action", action);
+            mvc.perform(save.session(session).with(user(owner)).with(csrf())).andExpect(status().is3xxRedirection());
+            assertEquals(++expectedCount, records.count(user, new QueryFilter()));
+            assertEquals("COMPLETE".equals(action) ? "COMPLETED" : "WATCHING", records.state(user, workId));
+        }
     }
     @Test public void historyComparisonRecalculatesAfterBackfillDateRatingAndDeletion() {
         long a=work("이력 재계산","MOVIE");long first=save(a,"2026-10-10","4.0"),last=save(a,"2026-10-12","5.0");

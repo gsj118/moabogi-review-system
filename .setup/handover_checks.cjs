@@ -52,18 +52,27 @@ async function login(p){await p.goto(base+'/login');await p.locator('#username')
  await p.goto(base+'/records/new?workId='+f.conflict_work_id+'&action=PAST');
  await p.evaluate(()=>{window.__pageRestores=[];addEventListener('pageshow',e=>window.__pageRestores.push(e.persisted));});
  await p.locator('#review').fill('뒤로가기 후에도 저장 방식을 확인합니다.');
- await Promise.all([p.waitForURL(/\/records\/\d+$/),p.getByRole('button',{name:'과거 감상 저장',exact:true}).click()]);
+ await Promise.all([p.waitForURL(/\/records\/\d+$/),p.getByRole('button',{name:'감상 저장',exact:true}).click()]);
  const savedId=Number(p.url().split('/').pop());
- check('save success identifies preserved current state',await p.locator('.notice.success').innerText().then(t=>t.includes('현재 상태는 유지')));
+ check('saving unchecked confirms the record and preserves watching',
+   (await p.locator('.notice.success').innerText()).includes('감상을 저장했어요.') &&
+   sql('SELECT status FROM user_work_state WHERE user_id='+f.user_ids[0]+' AND work_id='+f.conflict_work_id)==='WATCHING');
  await p.goBack();
- check('real browser Back retains save explanation and usable submit',await p.locator('#save-effect').count()===1&&await p.getByRole('button',{name:'과거 감상 저장',exact:true}).isEnabled()&&await p.locator('.submit-progress').count()===0);
+ const completion = p.getByRole('checkbox',{name:'이 작품을 다 봤어요',exact:true});
+ check('real browser Back restores the unchecked completion field and usable submit',
+   !(await completion.isChecked()) && await p.locator('#complete-effect').isHidden() &&
+   await p.getByRole('button',{name:'감상 저장',exact:true}).isEnabled() && await p.locator('.submit-progress').count()===0);
  report.realBackPersistedEvents=await p.evaluate(()=>window.__pageRestores||[]);
  // Exercise persisted=true deterministically even when Chromium chooses a fresh document.
  await p.evaluate(()=>{const form=document.querySelector('form[data-progress]');form.dataset.submitting='true';const m=document.createElement('p');m.className='submit-progress';m.setAttribute('role','status');form.appendChild(m);form.querySelector('button[type=submit]').disabled=true;dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
- check('persisted pageshow clears only progress and preserves save effect',await p.locator('#save-effect').count()===1&&await p.locator('.submit-progress').count()===0&&await p.getByRole('button',{name:'과거 감상 저장',exact:true}).isEnabled());
- await p.locator('input[name=action][value=COMPLETE]').check();
- check('restored save explanation responds to action choice',await p.locator('#save-effect').innerText().then(t=>t.includes('현재 상태를 완료로 변경')));
- check('restored form names the selected completion action',await p.getByRole('button',{name:'완료하고 기록 저장',exact:true}).isEnabled());
+ check('persisted pageshow clears progress and keeps the completion choice',
+   !(await completion.isChecked()) && await p.locator('.submit-progress').count()===0 &&
+   await p.getByRole('button',{name:'감상 저장',exact:true}).isEnabled());
+ await completion.check();
+ const effect = p.locator('#complete-effect');
+ check('restored form explains the checked transition from watching to completed',
+   await effect.isVisible() && (await effect.innerText()).includes('시청 상태가 ‘시청 중’에서 ‘완료’로 바뀝니다.'));
+ check('restored form keeps the same save button after opting in',await p.getByRole('button',{name:'감상 저장',exact:true}).isEnabled());
  await p.setViewportSize({width:768,height:844});
  await p.goto(base+'/works/'+f.page_work_id);
  const tableAtTablet=await p.locator('.record-table').evaluate(table=>{

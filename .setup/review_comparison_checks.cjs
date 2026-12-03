@@ -11,7 +11,7 @@ async function saveRecord(page, work, day, rating, review) {
   await page.locator('#viewedOn').fill(day);
   await page.locator('#rating').selectOption(rating);
   await page.locator('#review').fill(review);
-  await submit(page, page.getByRole('button', {name: '과거 감상 저장', exact: true}));
+  await submit(page, page.getByRole('button', {name: '감상 저장', exact: true}));
   return idOf(page.url(), 'records');
 }
 

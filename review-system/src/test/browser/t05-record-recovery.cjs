@@ -10,7 +10,9 @@ const {chromium} = require('playwright');
 
 const runtime = path.resolve(process.env.MOA_REVIEW_RUNTIME);
 const out = path.resolve(process.env.MOA_EVIDENCE_DIR);
-const base = 'http://localhost:8082';
+const httpPort = process.env.MOA_TEST_PORT || '8082';
+assert.match(httpPort, /^\d{1,5}$/);
+const base = 'http://localhost:' + httpPort;
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const member = read(path.join(runtime, process.env.MOA_T05_ACCOUNT_FILE || 'review-login.json')).member;
 const {tools} = read('.setup/environment.json');
@@ -98,6 +100,14 @@ async function run() {
     await page.goto(start);
     const independent = await context.newPage();
     await independent.goto(start);
+    const completed = sql('SELECT COUNT(*) FROM user_work_state WHERE ' + scope + " AND status='COMPLETED'") === '1';
+    const completion = page.locator('input[type=checkbox][name=action][value=COMPLETE]');
+    check('기존 완료 상태에 따른 완료 선택 표시', await completion.count(), completed ? 0 : 1);
+    if (completed) {
+      check('이미 완료한 작품 안내', await page.getByText('이미 시청 완료로 표시한 작품입니다.', {exact:true}).isVisible(), true);
+    } else {
+      check('작성 기본값은 완료 미선택', await completion.isChecked(), false);
+    }
     const firstToken = await page.locator('[name=token]').inputValue();
     const secondToken = await independent.locator('[name=token]').inputValue();
     tokens.add(firstToken); tokens.add(secondToken);
@@ -111,7 +121,7 @@ async function run() {
     }
     let posts = 0;
     page.on('request', req => { if (req.method() === 'POST' && req.url() === base + '/records') posts++; });
-    const save = btn(page, '과거 감상 저장');
+    const save = btn(page, '감상 저장');
     await save.scrollIntoViewIfNeeded();
     const box = await save.boundingBox();
     await Promise.all([page.waitForURL(/\/records\/\d+$/), page.mouse.dblclick(box.x + box.width/2, box.y + box.height/2, {delay:10})]);
@@ -121,13 +131,13 @@ async function run() {
     check('브라우저 Back 후 같은 요청과 입력 복원', [
       await page.locator('[name=token]').inputValue() === firstToken, await page.locator('#viewedOn').inputValue(),
       await page.locator('#rating').inputValue(), await page.locator('#review').inputValue(),
-      await page.locator('[name=action][value=PAST]').isChecked(), await save.isEnabled()
+      await page.locator('#review').evaluate(input => !new FormData(input.form).has('action')), await save.isEnabled()
     ], [true, day, rating, review, true, true]);
-    await send(page, '과거 감상 저장');
+    await send(page, '감상 저장');
     check('Back 후 재저장은 같은 원본과 DB 한 건', [page.url() === original, count()-before], [true,1]);
     check('다시 저장했을 때 기존 기록 안내', (await page.locator('main').innerText()).includes('이미 처리된 저장 요청'), true);
     await page.locator('main').screenshot({path: path.join(out, 't05-03-back-replay.png')});
-    await send(independent, '과거 감상 저장');
+    await send(independent, '감상 저장');
     check('의도적으로 따로 작성한 동일 감상은 두 건', [independent.url() !== original, count()-before], [true,2]);
     check('같은 날 별개 감상 안내', (await independent.locator('main').innerText()).includes('별개의 감상으로 저장했습니다'), true);
     await independent.close();

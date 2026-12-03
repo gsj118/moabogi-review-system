@@ -3,12 +3,7 @@
 <% request.setAttribute("journalPage", "work"); %>
 <%@ include file="common/header.jspf" %>
 
-<c:url var="completeUrl" value="/records/new">
-  <c:param name="workId" value="${work.id}"/><c:param name="action" value="COMPLETE"/>
-</c:url>
-<c:url var="pastUrl" value="/records/new">
-  <c:param name="workId" value="${work.id}"/><c:param name="action" value="PAST"/>
-</c:url>
+<c:url var="newRecordUrl" value="/records/new"><c:param name="workId" value="${work.id}"/></c:url>
 <c:url var="workRecordsUrl" value="/records"><c:param name="workId" value="${work.id}"/></c:url>
 
 <article class="work-journal" aria-labelledby="record-work-title">
@@ -51,15 +46,8 @@
       </c:choose>
     </section>
 
-    <nav class="journal-actions" aria-label="감상 기록 추가">
-      <a href="<c:out value='${pastUrl}'/>" aria-labelledby="past-action" aria-describedby="past-help">
-        <strong id="past-action">과거 감상 추가</strong>
-        <small id="past-help"><span class="sr-only">감상 1건 추가 · </span><c:out value="${stateLabels[currentState]}" default="미지정"/> 유지</small>
-      </a>
-      <a href="<c:out value='${completeUrl}'/>" aria-labelledby="complete-action" aria-describedby="complete-help">
-        <span id="complete-action">완료하고 기록하기</span>
-        <small id="complete-help"><span class="sr-only">감상 1건 추가 · </span>완료로 변경</small>
-      </a>
+    <nav class="journal-actions" aria-label="감상 작성">
+      <a class="button" href="<c:out value='${newRecordUrl}'/>">감상 남기기</a>
     </nav>
 
     <c:if test="${work.source == 'TMDB'}">

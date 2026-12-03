@@ -5,7 +5,6 @@
 <c:set var="dateError" value="${fn:startsWith(message,'감상일')}"/>
 <c:set var="ratingError" value="${fn:startsWith(message,'평점')}"/>
 <c:set var="reviewError" value="${fn:startsWith(message,'감상평')}"/>
-<c:set var="completeMode" value="${recordForm.action == 'COMPLETE'}"/>
 <c:set var="stateName" value="${stateLabels[historySummary.currentState]}"/>
 <c:url var="workUrl" value="/works/${work.id}"/>
 <c:choose>
@@ -24,10 +23,7 @@
 
 <section class="record-entry worksheet" aria-labelledby="entry-heading">
   <header class="selected-work">
-    <h1 id="entry-heading"><c:choose>
-      <c:when test="${editing}"><c:out value="${pageTitle}"/></c:when>
-      <c:otherwise><span class="when-past">과거 감상 작성</span><span class="when-complete">완료하고 기록하기</span></c:otherwise>
-    </c:choose></h1>
+    <h1 id="entry-heading"><c:out value="${pageTitle}"/></h1>
     <h2 id="record-work-title" data-expandable-title><c:out value="${work.title}"/></h2>
   </header>
   <c:if test="${editing}">
@@ -105,34 +101,27 @@
     </div>
 
     <c:if test="${not editing}">
-      <fieldset class="save-method">
-        <legend>저장 방식</legend>
-        <div class="save-choices">
-          <label class="choice">
-            <input type="radio" name="action" value="COMPLETE" ${completeMode?'checked':''}
-                   aria-labelledby="complete-label" aria-describedby="complete-effect">
-            <span id="complete-label">완료하고 기록하기</span>
-          </label>
-          <label class="choice">
-            <input type="radio" name="action" value="PAST" ${not completeMode?'checked':''}
-                   aria-labelledby="past-label" aria-describedby="past-effect">
-            <span id="past-label">과거 감상 추가</span>
-          </label>
-        </div>
-      </fieldset>
-      <p id="save-effect" class="save-effect" role="status">
-        <span class="sr-only">저장 후</span>
-        <strong>감상 <c:out value="${historySummary.recordCount}"/>건 → <c:out value="${historySummary.recordCount + 1}"/>건</strong>
-        <span aria-hidden="true"> · </span>
-        <span id="past-effect" class="when-past">현재 상태 <c:out value="${stateName}" default="미지정"/> 유지</span>
-        <span id="complete-effect" class="when-complete">현재 상태를 완료로 변경</span>
-      </p>
+      <div class="completion-option">
+        <c:choose>
+          <c:when test="${historySummary.currentState == 'COMPLETED'}">
+            <p class="completed-info">이미 시청 완료로 표시한 작품입니다.</p>
+          </c:when>
+          <c:otherwise>
+            <label class="completion-choice" for="mark-complete">
+              <input id="mark-complete" type="checkbox" name="action" value="COMPLETE"
+                     ${recordForm.action == 'COMPLETE' ? 'checked' : ''} aria-describedby="complete-effect">
+              이 작품을 다 봤어요
+            </label>
+            <p id="complete-effect" role="status"><span>시청 상태가 ‘<c:out value="${stateName}" default="미지정"/>’에서 ‘완료’로 바뀝니다.</span></p>
+          </c:otherwise>
+        </c:choose>
+      </div>
     </c:if>
     <div class="entry-submit">
       <c:if test="${not conflict}">
         <button type="submit" class="button"><c:choose>
           <c:when test="${editing}">수정 저장</c:when>
-          <c:otherwise><span class="when-past">과거 감상 저장</span><span class="when-complete">완료하고 기록 저장</span></c:otherwise>
+          <c:otherwise>감상 저장</c:otherwise>
         </c:choose></button>
       </c:if>
       <a class="entry-cancel" href="<c:out value='${editing ? cancelUrl : workUrl}'/>">취소</a>

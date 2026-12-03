@@ -48,11 +48,11 @@ public class RecordController {
      * @brief 새 작성은 UUID를 발급해 고유 주소로 이동하고, 같은 주소를 다시 열면 기존 UUID를 사용합니다.
      * @param auth 로그인 회원의 인증 정보
      * @param workId 감상할 공용 작품 식별자
-     * @param action PAST 또는 COMPLETE 저장 동작
+     * @param action 이전 작성 링크의 PAST 또는 COMPLETE 값. 새 폼은 항상 미선택으로 시작합니다.
      * @param draft 같은 작성 화면으로 복귀할 때 사용할 세션 발급 UUID
      * @param session 작성 토큰을 보관할 세션
      * @param model 화면에 전달할 모델
-     * @param redirect 새 작성 주소에 넣을 작품·저장 동작·UUID
+     * @param redirect 새 작성 주소에 넣을 작품과 UUID
      * @return 작성 주소 리다이렉트 또는 record-form 뷰 이름
      * @throws InputError 저장 동작이 허용되지 않거나 작품을 찾을 수 없는 경우
      */
@@ -62,7 +62,6 @@ public class RecordController {
         if (!"PAST".equals(action) && !"COMPLETE".equals(action)) throw new InputError("기록 저장 동작을 선택하세요.");
         if (draft == null) {
             redirect.addAttribute("workId", workId);
-            redirect.addAttribute("action", action);
             redirect.addAttribute("draft", SessionTokens.issue(session));
             return "redirect:/records/new";
         }
@@ -70,7 +69,6 @@ public class RecordController {
         RecordForm recordForm = new RecordForm();
         recordForm.setToken(draft);
         recordForm.setWorkId(workId);
-        recordForm.setAction(action);
         recordForm.setViewedOn(records.today().toString());
         model.addAttribute("recordForm", recordForm);
         return form(model, recordForm, false, 0, Current.id(auth));
@@ -90,7 +88,7 @@ public class RecordController {
         model.addAttribute("work", works.get(form.getWorkId()));
         model.addAttribute("editing", editing);
         model.addAttribute("recordId", id);
-        if (!editing) model.addAttribute("pageTitle", "감상 기록 남기기");
+        if (!editing) model.addAttribute("pageTitle", "감상 남기기");
         return "record-form";
     }
     /**
@@ -116,8 +114,8 @@ public class RecordController {
             if (result.isDuplicate()) {
                 message = "이미 처리된 저장 요청입니다. 기존 기록을 보여드립니다.";
             } else {
-                message = "COMPLETE".equals(form.getAction()) ? "기록을 저장하고 현재 상태를 완료로 변경했습니다."
-                        : "과거 감상을 추가했습니다. 현재 상태는 유지됩니다.";
+                message = "COMPLETE".equals(form.getAction()) ? "감상을 저장하고 시청 상태를 ‘완료’로 표시했어요."
+                        : "감상을 저장했어요.";
                 if (result.getSameDayExisting() > 0) {
                     message += " 같은 날짜의 기존 기록 " + result.getSameDayExisting() + "건과 별개의 감상으로 저장했습니다.";
                 }

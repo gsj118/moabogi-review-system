@@ -63,7 +63,7 @@
             <c:set var="myWork" value="${myWorks[w.id]}"/>
             <c:url var="detailUrl" value="/works/${w.id}"/>
             <c:url var="quickRecordUrl" value="/records/new">
-              <c:param name="workId" value="${w.id}"/><c:param name="action" value="COMPLETE"/>
+              <c:param name="workId" value="${w.id}"/>
             </c:url>
             <article class="catalog-item work-card" data-work="${w.id}" aria-labelledby="work-name-${w.id}" aria-describedby="work-spec-${w.id}">
               <div class="work-info catalog-info">

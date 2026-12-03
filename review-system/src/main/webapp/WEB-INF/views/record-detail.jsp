@@ -4,7 +4,7 @@
 <%@ include file="common/header.jspf" %>
 <c:url var="workUrl" value="/works/${record.workId}"/>
 <c:url var="anotherUrl" value="/records/new">
-  <c:param name="workId" value="${record.workId}"/><c:param name="action" value="PAST"/>
+  <c:param name="workId" value="${record.workId}"/>
 </c:url>
 <c:url var="currentEditUrl" value="/records/${record.id}/edit">
   <c:param name="fromRecord" value="${record.id}"/>

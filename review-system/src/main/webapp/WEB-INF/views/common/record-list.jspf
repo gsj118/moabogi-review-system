@@ -1,5 +1,25 @@
 <%@ page pageEncoding="UTF-8" %>
-<c:choose><c:when test="${empty records}"><div class="empty"><span aria-hidden="true">▤</span><h3>아직 이 조건의 감상 기록이 없어요.</h3><p>날짜·장르 조건을 비우거나 작품을 골라 감상을 남겨보세요.</p><div class="form-actions"><c:if test="${not empty listPath}"><a class="button secondary" href="<c:url value='${listPath}'/>">조회 조건 초기화</a></c:if><c:choose><c:when test="${not empty work}"><a class="button" href="<c:out value='${completeUrl}'/>">이 작품 감상 남기기</a></c:when><c:otherwise><a class="button" href="<c:url value='/works'/>">작품 찾기</a></c:otherwise></c:choose></div></div></c:when><c:otherwise><div class="table-wrap record-table">
+<c:choose>
+<c:when test="${empty records}">
+  <div class="empty">
+    <h3>아직 이 조건의 감상 기록이 없어요.</h3>
+    <div class="form-actions">
+      <c:if test="${not empty listPath && (empty work || historySummary.recordCount > 0)}">
+        <a class="button secondary" href="<c:url value='${listPath}'/>">조회 조건 초기화</a>
+      </c:if>
+      <c:if test="${empty work}">
+        <c:choose>
+          <c:when test="${filter.workId > 0}">
+            <c:url var="scopedRecordUrl" value="/records/new"><c:param name="workId" value="${filter.workId}"/></c:url>
+            <a class="button" href="<c:out value='${scopedRecordUrl}'/>">감상 남기기</a>
+          </c:when>
+          <c:otherwise><a class="button" href="<c:url value='/works'/>">작품 찾기</a></c:otherwise>
+        </c:choose>
+      </c:if>
+    </div>
+  </div>
+</c:when>
+<c:otherwise><div class="table-wrap record-table">
   <table>
     <caption class="sr-only">나의 감상 기록 목록. 감상 순서와 평점 변화는 전체 이력 기준.</caption>
     <thead>

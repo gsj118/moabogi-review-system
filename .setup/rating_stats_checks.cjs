@@ -38,18 +38,18 @@ async function assertField(p,id,value){
  for(const value of ['0','0.7','5.5','문자"><script>']){
   await p.goto(base+'/records/new?workId='+work+'&action=PAST');await p.locator('#viewedOn').fill('2026-03-01');await p.locator('#review').fill('평점 오류 뒤에도 보존할 초안');
   await p.locator('#rating').evaluate((s,v)=>{s.add(new Option(v,v));s.value=v;},value);
-  check('invalid rating rejected '+value,await submit(p,'과거 감상 저장')===400);await assertField(p,'rating',value);
-  check('invalid rating keeps draft and action '+value,await p.locator('#review').inputValue()==='평점 오류 뒤에도 보존할 초안'&&await p.locator('[name=action][value=PAST]').isChecked());
+  check('invalid rating rejected '+value,await submit(p,'감상 저장')===400);await assertField(p,'rating',value);
+  check('invalid rating keeps draft and action '+value,await p.locator('#review').inputValue()==='평점 오류 뒤에도 보존할 초안'&&!(await p.locator('input[type=checkbox][name=action][value=COMPLETE]').isChecked()));
   check('no injected script in select '+value,await p.locator('#rating script').count()===0);
  }
  await p.bringToFront();await p.screenshot({path:path.join(out,'after-rating-error-1440.png'),fullPage:true});
- await p.locator('#rating').selectOption('0.5');check('rating recovery saves lower boundary',await submit(p,'과거 감상 저장')===200&&/\/records\/\d+$/.test(p.url()));
+ await p.locator('#rating').selectOption('0.5');check('rating recovery saves lower boundary',await submit(p,'감상 저장')===200&&/\/records\/\d+$/.test(p.url()));
  const recovered=Number(p.url().split('/').pop());check('recovered rating persisted exactly',sql('SELECT rating FROM viewing_record WHERE id='+recovered)==='0.5');
  await p.goto(base+'/records/new?workId='+work+'&action=PAST');await p.locator('#viewedOn').evaluate(e=>e.type='text');await p.locator('#viewedOn').fill('2026-02-30');await p.locator('#rating').selectOption('5.0');await p.locator('#review').fill('날짜 복구 초안');
- check('malformed date rejected',await submit(p,'과거 감상 저장')===400);await assertField(p,'viewedOn','2026-02-30');
+ check('malformed date rejected',await submit(p,'감상 저장')===400);await assertField(p,'viewedOn','2026-02-30');
  check('date error preserves rating and review',await p.locator('#rating').inputValue()==='5.0'&&await p.locator('#review').inputValue()==='날짜 복구 초안');
  await p.getByRole('button',{name:'오늘',exact:true}).click();check('date shortcut recovers invalid text',await p.locator('#viewedOn').inputValue()===await p.locator('#viewedOn').getAttribute('max'));
- check('date recovery saves upper boundary',await submit(p,'과거 감상 저장')===200);
+ check('date recovery saves upper boundary',await submit(p,'감상 저장')===200);
  const dateRecovered=Number(p.url().split('/').pop());
  await p.goto(base+'/records/'+dateRecovered+'/edit');const overlong='가'.repeat(4001);await p.locator('#review').evaluate(e=>e.removeAttribute('maxlength'));await p.locator('#review').fill(overlong);
  check('overlong review rejected',await submit(p,'수정 저장')===400);await assertField(p,'review',overlong);
@@ -83,7 +83,7 @@ async function assertField(p,id,value){
  for(const width of [1440,390,320]){
   await p.setViewportSize({width,height:width===1440?1000:844});await stale.setViewportSize({width,height:width===1440?1000:844});
   for(const [name,url] of screens){check(name+' HTTP200 '+width,(await p.goto(base+url)).status()===200);check(name+' fits viewport '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.bringToFront();await p.screenshot({path:path.join(out,'after-'+name+'-'+width+'.png'),fullPage:true});}
-  await p.goto(base+'/records/new?workId='+work);await p.locator('#rating').evaluate(s=>{s.add(new Option('0','0'));s.value='0';});check('rating error HTTP400 '+width,await submit(p,'과거 감상 저장')===400);check('error fits viewport '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.bringToFront();await p.screenshot({path:path.join(out,'after-error-'+width+'.png'),fullPage:true});
+  await p.goto(base+'/records/new?workId='+work);await p.locator('#rating').evaluate(s=>{s.add(new Option('0','0'));s.value='0';});check('rating error HTTP400 '+width,await submit(p,'감상 저장')===400);check('error fits viewport '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.bringToFront();await p.screenshot({path:path.join(out,'after-error-'+width+'.png'),fullPage:true});
   check('conflict fits viewport '+width,await stale.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await stale.bringToFront();await stale.screenshot({path:path.join(out,'after-conflict-'+width+'.png'),fullPage:true});
  }
  await stale.close();check('no JavaScript errors',report.errors.length===0);report.passed=true;report.count=report.cases.length;
