@@ -46,7 +46,7 @@ public class TmdbImportService {
         TmdbClient.apiType(mediaType);
         if (externalId <= 0) throw new InputError("외부 작품 번호를 확인하세요.");
         Map<String,Object> existing = mapper.externalWork(mediaType, externalId);
-        if (existing != null && ((Number) existing.get("fresh")).intValue() != 0) return id(existing);
+        if (ready(existing)) return id(existing);
 
         // Network I/O finishes before any transaction or database lock is taken.
         Map<String,Object> row = client.getDetails(externalId, mediaType);
@@ -54,7 +54,8 @@ public class TmdbImportService {
         try {
             return transaction.execute(status -> {
                 Map<String,Object> latest = mapper.externalWork(mediaType, externalId);
-                if (latest != null && ((Number) latest.get("fresh")).intValue() != 0) return id(latest);
+                if (latest != null) latest = mapper.lockExternalWork(id(latest));
+                if (ready(latest)) return id(latest);
                 if (latest == null) {
                     if (!confirmDuplicate) {
                         List<Map<String,Object>> matches = mapper.duplicates((String) row.get("title"), mediaType);
@@ -64,10 +65,10 @@ public class TmdbImportService {
                     catch (DuplicateKeyException collision) { throw new ConcurrentInsert(collision); }
                 } else {
                     row.put("id", id(latest));
-                    if (mapper.refreshExternal(row) != 1) throw new InputError("작품이 변경되었습니다. 다시 선택하세요.", 409);
-                    mapper.clearGenres(id(row));
+                    if (!fresh(latest) && mapper.refreshExternal(row) != 1)
+                        throw new InputError("작품이 변경되었습니다. 다시 선택하세요.", 409);
                 }
-                for (long genre : localGenres(mediaType, row)) mapper.addGenre(id(row), genre);
+                replaceGenres(id(row), mediaType, row);
                 return id(row);
             });
         } catch (ConcurrentInsert collision) {
@@ -83,21 +84,59 @@ public class TmdbImportService {
 
     private long id(Map<String,Object> row) { return ((Number) row.get("id")).longValue(); }
 
-    private Set<Long> localGenres(String mediaType, Map<String,Object> row) {
+    private boolean fresh(Map<String,Object> row) { return ((Number) row.get("fresh")).intValue() != 0; }
+
+    private boolean ready(Map<String,Object> row) {
+        return row != null && fresh(row) && row.get("genresSyncedAt") != null;
+    }
+
+    public enum GenreRefresh { COMPLETE, UNMAPPED, CHANGED }
+
+    /** 한 회차의 커서는 성공·실패와 관계없이 전진하며 다음 실행에서는 미완료 작품을 다시 읽습니다. */
+    public List<Map<String,Object>> pendingGenreRefreshes(long afterId) {
+        return mapper.genreRefreshCandidates(afterId, 100);
+    }
+
+    /** 장르만 갱신합니다. 개인 기록·작품 메타데이터의 180일 만료 시각에는 손대지 않습니다. */
+    public GenreRefresh refreshStoredGenres(Map<String,Object> candidate) {
+        long workId = id(candidate);
+        String type = (String) candidate.get("mediaType");
+        long externalId = ((Number) candidate.get("externalId")).longValue();
+        Map<String,Object> details = client.getDetails(externalId, type);
+        return transaction.execute(status -> {
+            Map<String,Object> locked = mapper.lockExternalWork(workId);
+            if (locked == null || !type.equals(locked.get("mediaType"))
+                    || externalId != ((Number) locked.get("externalId")).longValue()
+                    || !Objects.equals(locked.get("genresSyncedAt"), candidate.get("genresSyncedAt")))
+                return GenreRefresh.CHANGED;
+            return replaceGenres(workId, type, details);
+        });
+    }
+
+    private GenreRefresh replaceGenres(long workId, String mediaType, Map<String,Object> row) {
         @SuppressWarnings("unchecked")
         Set<Long> external = (Set<Long>) row.get("externalGenreIds");
-        Set<Long> local = new LinkedHashSet<>();
-        boolean unknown = external.isEmpty();
-        for (long id : external) {
-            Long mapped = mapper.mappedGenre(mediaType, id);
-            if (mapped == null) unknown = true;
-            else local.add(mapped);
+        mapper.clearGenres(workId);
+        mapper.clearUnmappedGenres(workId);
+        Set<Long> known = new HashSet<>();
+        boolean unmapped = false;
+        int position = 0;
+        for (long externalId : external) {
+            position++;
+            Long mapped = mapper.mappedGenre(mediaType, externalId);
+            if (mapped == null) {
+                mapper.addUnmappedGenre(workId, externalId);
+                unmapped = true;
+            } else if (known.add(mapped)) {
+                mapper.addExternalGenre(workId, mapped, position);
+            }
         }
-        if (unknown) {
+        if (known.isEmpty()) {
             Long unclassified = mapper.unclassifiedGenre();
             if (unclassified == null) throw new InputError("미분류 장르 설정이 필요합니다. 작품을 저장하지 못했습니다.", 503);
-            local.add(unclassified);
+            mapper.addExternalGenre(workId, unclassified, 1);
         }
-        return local;
+        mapper.markGenresSynced(workId);
+        return unmapped ? GenreRefresh.UNMAPPED : GenreRefresh.COMPLETE;
     }
 }

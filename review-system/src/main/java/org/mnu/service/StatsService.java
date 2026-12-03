@@ -43,16 +43,23 @@ public class StatsService {
         List<Map<String,Object>> genres = mapper.genres(userId,q);
         result.put("genres",genres);
         result.put("representatives",mapper.representatives(userId,q));result.put("distribution",mapper.distribution(userId,q));result.put("media",mapper.media(userId,q));result.put("states",mapper.states(userId));
-        List<Map<String,Object>> high = new ArrayList<>(genres);
-        high.sort((a,b)->{java.math.BigDecimal av=(java.math.BigDecimal)a.get("averageRating"),bv=(java.math.BigDecimal)b.get("averageRating");if(av==null)return bv==null?0:1;if(bv==null)return -1;return bv.compareTo(av);});
+        // The mapper already orders genre rows by viewing count, name, then ID.
+        List<Map<String,Object>> viewed = genres.stream()
+            .filter(g -> ((Number)g.get("recordCount")).longValue() > 0 && !"미분류".equals(g.get("name")))
+            .collect(Collectors.toList());
+        result.put("viewedGenres", viewed);
+        List<Map<String,Object>> high = viewed.stream()
+            .filter(g -> ((Number)g.get("sampleSize")).longValue() > 0)
+            .sorted(Comparator.comparing(g -> (BigDecimal)g.get("averageRating"), Comparator.reverseOrder()))
+            .collect(Collectors.toList());
         result.put("highRatedGenres",high);
-        long maxCount = genres.isEmpty() ? 0 : ((Number)genres.get(0).get("recordCount")).longValue();
+        long maxCount = viewed.isEmpty() ? 0 : ((Number)viewed.get(0).get("recordCount")).longValue();
         BigDecimal maxRating = high.isEmpty() ? null : (BigDecimal)high.get(0).get("averageRating");
-        result.put("mostViewedGenres", genres.stream()
-            .filter(g -> maxCount > 0 && ((Number)g.get("recordCount")).longValue() == maxCount)
+        result.put("mostViewedGenres", viewed.stream()
+            .filter(g -> ((Number)g.get("recordCount")).longValue() == maxCount)
             .collect(Collectors.toList()));
         result.put("topRatedGenres", high.stream()
-            .filter(g -> g.get("averageRating") != null && ((BigDecimal)g.get("averageRating")).compareTo(maxRating) == 0)
+            .filter(g -> ((BigDecimal)g.get("averageRating")).compareTo(maxRating) == 0)
             .collect(Collectors.toList()));
         @SuppressWarnings("unchecked") List<Map<String,Object>> states=(List<Map<String,Object>>)result.get("states");
         @SuppressWarnings("unchecked") List<Map<String,Object>> media=(List<Map<String,Object>>)result.get("media");

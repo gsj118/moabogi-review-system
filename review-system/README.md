@@ -99,6 +99,14 @@ DB 계정과 앱의 회원 계정은 서로 다릅니다. 앱의 일반 회원�
 
 새 PC에서는 전용 DB와 계정을 만들고, 관리자 연결에서 `db/schema.sql`과 기본 장르 데이터를 적용한 뒤 `db/migrations/`의 SQL을 파일명 순으로 실행합니다. 기존 DB는 백업 후 같은 마이그레이션만 실행합니다. `20261127_team_integration.sql`은 기존 작품·감상 ID를 보존하고 회원별 장르 숨김, 외부 장르 매핑과 TMDB 메타데이터 열을 추가합니다. 자동 설치 도구도 같은 순서를 따릅니다. 앱 기동 시에는 스키마를 변경하지 않습니다.
 
+`20261203_tmdb_genres.sql`을 적용한 기존 DB는 새 WAR를 배치한 뒤 장르를 한 차례 갱신합니다. `dev-shell.cmd`에서 대상 Tomcat의 `CATALINA_BASE`, DB 설정 파일과 `TMDB_READ_ACCESS_TOKEN`을 확인하고 아래 명령을 실행합니다.
+
+```bat
+java -cp "%CATALINA_BASE%\webapps\ROOT\WEB-INF\classes;%CATALINA_BASE%\webapps\ROOT\WEB-INF\lib\*;%CATALINA_HOME%\lib\*" org.mnu.tools.TmdbGenreRefresh "%USERPROFILE%\dev\review-system\config\application.properties"
+```
+
+시험 DB에는 마지막 인수로 해당 인스턴스의 설정 파일을 지정합니다. `COMPLETE`는 장르 갱신 완료를 뜻합니다. `RETRY`는 외부 조회 또는 저장 실패, `UNMAPPED`는 아직 연결할 장르가 남은 경우입니다. 같은 명령을 다시 실행하면 완료된 작품은 건너뜁니다.
+
 ## Windows 네이티브 재설치
 
 상위 폴더의 `.setup` 스크립트는 Python 3 표준 라이브러리와 PowerShell을 사용합니다. Docker가 필요하지 않습니다.

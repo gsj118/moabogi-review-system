@@ -6,12 +6,14 @@ import java.lang.reflect.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.*;
 import org.mnu.config.RootConfig;
 import org.mnu.domain.InputError;
 import org.mnu.mapper.WorkMapper;
+import org.mnu.mapper.RecordMapper;
 import org.mnu.service.TmdbImportService;
 import org.mnu.service.WorkService;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +35,9 @@ public class TmdbImportIT {
     private TmdbClient client;
     private TmdbImportService imports;
     private final AtomicInteger requests = new AtomicInteger();
+    private final AtomicInteger httpStatus = new AtomicInteger(200);
+    private final AtomicReference<String> genreList = new AtomicReference<>();
+    private Long secondGenre;
 
     @BeforeClass public static void database() {
         Assume.assumeTrue("전용 MySQL 시험 설정", System.getProperty("review.config","").contains("test.properties"));
@@ -58,14 +63,15 @@ public class TmdbImportIT {
         createdDefault = db.update("INSERT IGNORE INTO genre(name) VALUES('미분류')") > 0;
         db.update("INSERT INTO external_genre_map(source,media_type,external_genre_id,genre_id) VALUES('TMDB','MOVIE',?,?)", externalId, genre);
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        genreList.set("[{\"id\":" + externalId + "},{\"id\":" + (externalId+1) + "}]");
         server.createContext("/3/", e -> {
             requests.incrementAndGet();
             String data = "{\"id\":" + externalId + ", \"title\":\"" + title + "\", \"name\":\"" + title + "\","
-                    + "\"genres\":[{\"id\":" + externalId + "},{\"id\":" + (externalId+1) + "}],"
+                    + "\"genres\":" + genreList.get() + ","
                     + "\"release_date\":\"2022-01-01\",\"first_air_date\":\"2023-02-01\",\"overview\":\"짧은 소개\",\"poster_path\":\"/poster.jpg\"}";
             byte[] bytes = data.getBytes(StandardCharsets.UTF_8);
             try {
-                e.sendResponseHeaders(200,bytes.length);
+            e.sendResponseHeaders(httpStatus.get(),bytes.length);
                 e.getResponseBody().write(bytes);
             } finally { e.close(); }
         });
@@ -77,10 +83,12 @@ public class TmdbImportIT {
     @After public void cleanup() {
         if (server != null) server.stop(0);
         if (user != 0) {
+            db.update("DELETE FROM viewing_record WHERE user_id=?", user);
             db.update("DELETE FROM work WHERE created_by=?", user);
             db.update("DELETE FROM app_user WHERE id=?", user);
         }
         if (genre != 0) db.update("DELETE FROM genre WHERE id=?", genre);
+        if (secondGenre != null) db.update("DELETE FROM genre WHERE id=?", secondGenre);
         if (createdDefault) db.update("DELETE FROM genre WHERE name='미분류' AND NOT EXISTS (SELECT 1 FROM work_genre WHERE genre_id=genre.id)");
     }
 
@@ -101,7 +109,9 @@ public class TmdbImportIT {
         assertNotEquals(id, imports.importWork(user, "TV", externalId, false));
         assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM work WHERE source='TMDB' AND external_id=?", Integer.class, externalId).intValue());
         List<Long> mapped = mapper.genreIds(id);
-        assertEquals(2, mapped.size()); assertTrue(mapped.contains(genre)); assertTrue(mapped.contains(mapper.unclassifiedGenre()));
+        assertEquals(Collections.singletonList(genre), mapped);
+        assertEquals(Long.valueOf(externalId+1), db.queryForObject(
+                "SELECT external_genre_id FROM work_tmdb_unmapped_genre WHERE work_id=?", Long.class, id));
         Map<String,Object> movie = mapper.get(id);
         assertEquals("/poster.jpg", movie.get("posterPath")); assertEquals("TMDB", movie.get("source"));
         assertEquals(externalId, ((Number) movie.get("externalId")).longValue());
@@ -142,10 +152,49 @@ public class TmdbImportIT {
         assertEquals(Collections.singletonList(defaultGenre), mapper.genreIds(workId));
     }
 
+    @Test public void freshLegacyWorkRetriesWithoutChangingIdentityExpiryOrPersonalData() {
+        long work = imports.importWork(user, "MOVIE", externalId, true);
+        db.update("UPDATE work SET tmdb_genres_synced_at=NULL WHERE id=?",work);
+        db.update("INSERT INTO viewing_record(user_id,work_id,viewed_on,rating,review) VALUES(?,?,'2026-11-01',4.5,'원문')",user,work);
+        long record = db.queryForObject("SELECT id FROM viewing_record WHERE work_id=?",Long.class,work);
+        db.update("INSERT INTO user_hidden_genre(user_id,genre_id) VALUES(?,?)",user,genre);
+        java.sql.Timestamp expiryBasis = db.queryForObject("SELECT external_fetched_at FROM work WHERE id=?",java.sql.Timestamp.class,work);
+        Map<String,Object> candidate = mapper.externalWork("MOVIE",externalId);
+        assertNull(candidate.get("genresSyncedAt"));
+
+        httpStatus.set(404);
+        assertThrows(TmdbClient.Failure.class,()->imports.refreshStoredGenres(candidate));
+        assertNull(mapper.externalWork("MOVIE",externalId).get("genresSyncedAt"));
+        assertEquals(Collections.singletonList(genre),mapper.genreIds(work));
+        httpStatus.set(200);
+        genreList.set("[{\"id\":-1}]");
+        assertThrows(TmdbClient.Failure.class,()->imports.refreshStoredGenres(candidate));
+        assertNull(mapper.externalWork("MOVIE",externalId).get("genresSyncedAt"));
+
+        db.update("INSERT INTO genre(name) VALUES(?)",title+" 둘");
+        secondGenre = db.queryForObject("SELECT id FROM genre WHERE name=?",Long.class,title+" 둘");
+        db.update("INSERT INTO external_genre_map VALUES('TMDB','MOVIE',?,?)",externalId+2,secondGenre);
+        genreList.set("[{\"id\":"+(externalId+2)+"},{\"id\":"+(externalId+1)+"},{\"id\":"+externalId+"}]");
+        assertEquals(TmdbImportService.GenreRefresh.UNMAPPED,imports.refreshStoredGenres(candidate));
+        assertEquals(title+" 둘 · "+title,mapper.get(work).get("genreNames"));
+        assertEquals(mapper.get(work).get("genreNames"),root.getBean(RecordMapper.class).get(user,record).get("genreNames"));
+        assertEquals(Arrays.asList(1,3),db.queryForList("SELECT tmdb_position FROM work_genre WHERE work_id=? ORDER BY tmdb_position",Integer.class,work));
+        assertEquals(TmdbImportService.GenreRefresh.CHANGED,imports.refreshStoredGenres(candidate));
+        assertEquals(Integer.valueOf(1),db.queryForObject("SELECT COUNT(*) FROM work_tmdb_unmapped_genre WHERE work_id=?",Integer.class,work));
+
+        db.update("INSERT INTO external_genre_map VALUES('TMDB','MOVIE',?,?)",externalId+1,genre);
+        assertEquals(TmdbImportService.GenreRefresh.COMPLETE,imports.refreshStoredGenres(mapper.externalWork("MOVIE",externalId)));
+        assertEquals(Arrays.asList(1,2),db.queryForList("SELECT tmdb_position FROM work_genre WHERE work_id=? ORDER BY tmdb_position",Integer.class,work));
+        assertEquals(Integer.valueOf(0),db.queryForObject("SELECT COUNT(*) FROM work_tmdb_unmapped_genre WHERE work_id=?",Integer.class,work));
+        assertEquals(expiryBasis,db.queryForObject("SELECT external_fetched_at FROM work WHERE id=?",java.sql.Timestamp.class,work));
+        assertEquals("원문",root.getBean(RecordMapper.class).get(user,record).get("review"));
+        assertEquals(Integer.valueOf(1),db.queryForObject("SELECT COUNT(*) FROM user_hidden_genre WHERE user_id=? AND genre_id=?",Integer.class,user,genre));
+    }
+
     @Test public void genreFailureRollsBackWorkInsertion() {
         WorkMapper rejecting = (WorkMapper) Proxy.newProxyInstance(WorkMapper.class.getClassLoader(),
                 new Class<?>[]{WorkMapper.class}, (object, method, args) -> {
-                    if ("addGenre".equals(method.getName())) throw new InputError("합성 장르 저장 실패", 409);
+                    if ("addExternalGenre".equals(method.getName())) throw new InputError("합성 장르 저장 실패", 409);
                     try { return method.invoke(mapper,args); }
                     catch (InvocationTargetException e) { throw e.getCause(); }
                 });

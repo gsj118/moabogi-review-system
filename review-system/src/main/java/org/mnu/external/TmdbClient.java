@@ -64,10 +64,11 @@ public class TmdbClient {
         if (row == null || ((Long) row.get("externalId")) != externalId) throw invalidResponse();
         Set<Long> genres = new LinkedHashSet<>();
         JsonNode genreList = item.path("genres");
-        if (!genreList.isMissingNode() && !genreList.isArray()) throw invalidResponse();
+        if (!genreList.isArray()) throw invalidResponse();
         for (JsonNode genre : genreList) {
             JsonNode id = genre.path("id");
-            if (id.isIntegralNumber() && id.canConvertToLong() && id.longValue() > 0) genres.add(id.longValue());
+            if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() <= 0) throw invalidResponse();
+            genres.add(id.longValue());
         }
         row.put("externalGenreIds", genres);
         return row;

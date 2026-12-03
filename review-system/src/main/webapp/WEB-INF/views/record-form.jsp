@@ -9,14 +9,23 @@
 <c:set var="stateName" value="${stateLabels[historySummary.currentState]}"/>
 <c:url var="workUrl" value="/works/${work.id}"/>
 <c:choose>
-  <c:when test="${editing}"><c:url var="recordAction" value="/records/${recordId}"/></c:when>
+  <c:when test="${editing}">
+    <c:url var="recordAction" value="/records/${recordId}"/>
+    <c:url var="cancelUrl" value="${editReturnPath}"/>
+    <c:url var="latestEditUrl" value="/records/${recordId}/edit">
+      <c:if test="${not empty fromRecord}">
+        <c:param name="fromRecord" value="${fromRecord}"/>
+        <c:param name="view" value="${returnView}"/>
+      </c:if>
+    </c:url>
+  </c:when>
   <c:otherwise><c:url var="recordAction" value="/records"/></c:otherwise>
 </c:choose>
 
 <section class="record-entry worksheet" aria-labelledby="entry-heading">
   <header class="selected-work">
     <h1 id="entry-heading"><c:choose>
-      <c:when test="${editing}">감상 기록 수정</c:when>
+      <c:when test="${editing}"><c:out value="${pageTitle}"/></c:when>
       <c:otherwise><span class="when-past">과거 감상 작성</span><span class="when-complete">완료하고 기록하기</span></c:otherwise>
     </c:choose></h1>
     <h2 id="record-work-title" data-expandable-title><c:out value="${work.title}"/></h2>
@@ -32,7 +41,7 @@
       <p class="review-text"><c:out value="${empty latestRecord.review ? '감상평 없음' : latestRecord.review}"/></p>
       <div class="form-actions">
         <a class="link" target="_blank" rel="noopener" href="<c:url value='/records/${recordId}'/>">최신 기록 보기 (새 창)</a>
-        <a class="link" target="_blank" rel="noopener" href="<c:url value='/records/${recordId}/edit'/>">최신 기록 다시 편집 (새 창)</a>
+        <a class="link" target="_blank" rel="noopener" href="<c:out value='${latestEditUrl}'/>">최신 기록 다시 편집 (새 창)</a>
       </div>
     </section>
   </c:if>
@@ -42,6 +51,13 @@
     <input type="hidden" name="workId" value="<c:out value='${recordForm.workId}'/>">
     <input type="hidden" name="token" value="<c:out value='${recordForm.token}'/>">
     <input type="hidden" name="version" value="<c:out value='${recordForm.version}'/>">
+    <c:if test="${editing}">
+      <input type="hidden" name="openedOn" value="<c:out value='${openedOn}'/>">
+      <c:if test="${not empty fromRecord}">
+        <input type="hidden" name="fromRecord" value="<c:out value='${fromRecord}'/>">
+        <input type="hidden" name="view" value="<c:out value='${returnView}'/>">
+      </c:if>
+    </c:if>
 
     <div class="entry-meta">
       <div class="field">
@@ -119,7 +135,7 @@
           <c:otherwise><span class="when-past">과거 감상 저장</span><span class="when-complete">완료하고 기록 저장</span></c:otherwise>
         </c:choose></button>
       </c:if>
-      <a class="entry-cancel" href="<c:out value='${editing ? recordAction : workUrl}'/>">취소</a>
+      <a class="entry-cancel" href="<c:out value='${editing ? cancelUrl : workUrl}'/>">취소</a>
     </div>
   </form>
   <details class="entry-history">

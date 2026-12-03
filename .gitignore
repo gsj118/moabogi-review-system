@@ -57,6 +57,7 @@ review-system/target/
 !/.setup/repov_layout.cjs
 !/.setup/handover_checks.cjs
 !/.setup/rating_stats_checks.cjs
+!/.setup/genre_ranking_checks.cjs
 !/.setup/review_comparison_checks.cjs
 !/.setup/external_search_checks.cjs
 !/.setup/team_browser_fixture.cjs

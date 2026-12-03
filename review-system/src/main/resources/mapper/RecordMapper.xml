@@ -28,9 +28,7 @@
   </resultMap>
   <sql id="ranked">WITH ranked AS (SELECT vr.*,ROW_NUMBER() OVER(PARTITION BY vr.work_id ORDER BY vr.viewed_on,vr.created_at,vr.id) AS viewing_order FROM viewing_record vr WHERE vr.user_id=#{userId})</sql>
   <sql id="fields">r.id,r.work_id AS workId,r.viewed_on AS viewedOn,r.rating,r.review,r.created_at AS createdAt,r.updated_at AS updatedAt,r.version,r.viewing_order AS viewingOrder,<include refid="org.mnu.mapper.WorkMapper.visibleTitle"/> AS title,w.media_type AS mediaType,
-    CASE WHEN <include refid="org.mnu.mapper.WorkMapper.expired"/> THEN NULL ELSE
-      (SELECT GROUP_CONCAT(g.name ORDER BY g.name SEPARATOR ' · ') FROM work_genre wg JOIN genre g ON g.id=wg.genre_id WHERE wg.work_id=w.id)
-    END AS genreNames</sql>
+    <include refid="org.mnu.mapper.WorkMapper.genreNames"/> AS genreNames</sql>
   <sql id="listFields"><include refid="fields"/>,
     (SELECT p.rating FROM ranked p WHERE p.work_id=r.work_id AND p.viewing_order &lt; r.viewing_order AND p.rating IS NOT NULL ORDER BY p.viewing_order DESC LIMIT 1) AS previousRating</sql>
   <sql id="filterConditions">

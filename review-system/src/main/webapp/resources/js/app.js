@@ -83,10 +83,7 @@ if (workTitle) {
 document.querySelectorAll('.compare-toggle').forEach(function(button) {
   var comparison = button.closest('.review-comparison');
   var previousBody = document.getElementById(button.getAttribute('aria-controls'));
-  previousBody.setAttribute('aria-hidden', 'true');
-  button.hidden = false;
-  button.addEventListener('click', function() {
-    var opening = button.getAttribute('aria-expanded') === 'false';
+  function setComparison(opening) {
     comparison.classList.toggle('is-comparing', opening);
     button.setAttribute('aria-expanded', String(opening));
     button.textContent = opening ? '비교 접기' : '두 감상 비교';
@@ -97,11 +94,35 @@ document.querySelectorAll('.compare-toggle').forEach(function(button) {
       previousBody.setAttribute('aria-hidden', 'true');
       comparison.append(button);
     }
+    comparison.querySelectorAll('[data-record-edit]').forEach(function(link) {
+      var url = new URL(link.href);
+      if (opening) url.searchParams.set('view', 'compare');
+      else url.searchParams.delete('view');
+      link.href = url.pathname + url.search;
+    });
+  }
+  setComparison(button.getAttribute('aria-expanded') === 'true');
+  button.hidden = false;
+  button.addEventListener('click', function() {
+    var opening = button.getAttribute('aria-expanded') === 'false';
+    setComparison(opening);
+    var detailUrl = new URL(location.href);
+    if (opening) detailUrl.searchParams.set('view', 'compare');
+    else detailUrl.searchParams.delete('view');
+    history.replaceState(history.state, '', detailUrl);
     button.focus({preventScroll: true});
     if (opening) comparison.scrollIntoView({block: 'start'});
     else button.scrollIntoView({block: 'nearest'});
   });
 });
+
+if (location.hash === '#current-review' || location.hash === '#previous-review') {
+  var returnSection = document.getElementById(location.hash.slice(1)) || document.getElementById('current-review');
+  if (returnSection) {
+    returnSection.focus({preventScroll: true});
+    returnSection.scrollIntoView({block: 'start'});
+  }
+}
 
 // Announce only tables that actually overflow their own container.
 document.querySelectorAll('.table-wrap').forEach(function(wrap, index) {

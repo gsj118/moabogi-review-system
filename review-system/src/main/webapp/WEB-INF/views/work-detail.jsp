@@ -16,7 +16,7 @@
   <div class="journal-inset">
     <header class="journal-caption">
       <h1 class="work-title" id="record-work-title" data-expandable-title><c:out value="${work.title}"/></h1>
-      <p><c:out value="${work.mediaType=='MOVIE'?'영화':'드라마'}"/> · <c:out value="${work.releaseYear}" default="연도 미지정"/><c:if test="${not empty work.genreNames}"> · <c:out value="${work.genreNames}"/></c:if></p>
+      <p><c:out value="${work.mediaType=='MOVIE'?'영화':'드라마'}"/><c:if test="${not empty work.genreNames}"> · <c:out value="${work.genreNames}"/></c:if> · <c:out value="${work.releaseYear}" default="연도 미지정"/></p>
       <p><span class="sr-only">현재 상태 </span><span><c:out value="${stateLabels[currentState]}" default="미지정"/></span></p>
     </header>
 

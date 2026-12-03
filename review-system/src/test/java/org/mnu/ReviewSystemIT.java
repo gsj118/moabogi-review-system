@@ -77,6 +77,35 @@ public class ReviewSystemIT {
         RecordForm f=form(a,"2026-10-10","3.0","PAST");records.update(user,id,f);assertEquals(0,new BigDecimal("3.0").compareTo((BigDecimal)genre(stats.report(user,october()),"드라마").get("averageRating")));
         records.delete(user,id);assertNull(genre(stats.report(user,october()),"드라마").get("averageRating"));assertEquals(1,number(summary(stats.report(user,october())),"rewatches"));
     }
+    @Test @SuppressWarnings("unchecked")
+    public void tasteRankingsIncludeOnlyClassifiedViewingAndRatingSamples() {
+        db.update("INSERT INTO genre(name) VALUES('모험'),('액션'),('판타지'),('미분류')");
+        List<Long> genres = db.queryForList(
+            "SELECT id FROM genre WHERE name IN ('모험','액션','판타지','SF')", Long.class);
+        long adventure = work("복수 장르 영화", "MOVIE", genres.toArray(new Long[0]));
+        save(adventure, "2026-10-01", "4.0");
+        save(adventure, "2026-10-13", "4.5");
+        save(work("평점 없는 드라마", "TV", drama), "2026-10-12", "");
+        long unknown = db.queryForObject("SELECT id FROM genre WHERE name='미분류'", Long.class);
+        save(work("장르 정보 없는 작품", "MOVIE", unknown), "2026-10-11", "5.0");
+
+        Map<String,Object> report = stats.report(user, october());
+        assertEquals(4, number(summary(report), "recordCount"));
+        assertEquals(3, number(summary(report), "workCount"));
+        List<Map<String,Object>> viewed = (List<Map<String,Object>>)report.get("viewedGenres");
+        List<Map<String,Object>> high = (List<Map<String,Object>>)report.get("highRatedGenres");
+        assertEquals(5, viewed.size());
+        assertEquals("드라마", viewed.get(4).get("name"));
+        assertEquals(4, high.size());
+        assertEquals(viewed.subList(0, 4), report.get("mostViewedGenres"));
+        assertEquals(high, report.get("topRatedGenres"));
+        for (Map<String,Object> row : high) {
+            assertTrue(genres.contains(number(row, "id")));
+            assertEquals(2, number(row, "recordCount"));
+            assertEquals(1, number(row, "sampleSize"));
+            assertEquals(0, new BigDecimal("4.5").compareTo((BigDecimal)row.get("averageRating")));
+        }
+    }
     @Test public void sameDaySeparateEventsAndDurableIdempotency(){
         long a=work("동일 날짜","MOVIE");RecordForm f=form(a,"2026-10-10","4.0","PAST");long id=records.submit(user,f).getId();assertTrue(records.submit(user,f).isDuplicate());save(a,"2026-10-10","4.0");assertEquals(2,records.count(user,new QueryFilter()));
         f.setReview("다른 요청");invalid(()->records.submit(user,f),409);f.setReview("");records.delete(user,id);invalid(()->records.submit(user,f),409);assertEquals(1,records.count(user,new QueryFilter()));

@@ -96,8 +96,14 @@ public interface WorkMapper {
      */
     int deleteGenre(long id);
     Map<String,Object> externalWork(@Param("mediaType") String type, @Param("externalId") long externalId);
+    Map<String,Object> lockExternalWork(@Param("id") long id);
+    List<Map<String,Object>> genreRefreshCandidates(@Param("afterId") long afterId, @Param("limit") int limit);
     int insertExternal(Map<String,Object> work);
     int refreshExternal(Map<String,Object> work);
+    int clearUnmappedGenres(long workId);
+    int addUnmappedGenre(@Param("workId") long workId, @Param("externalId") long externalId);
+    int addExternalGenre(@Param("workId") long workId, @Param("genreId") long genreId, @Param("position") int position);
+    int markGenresSynced(long workId);
     Long mappedGenre(@Param("mediaType") String type, @Param("externalId") long id);
     Long unclassifiedGenre();
 }

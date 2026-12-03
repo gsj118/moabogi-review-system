@@ -24,7 +24,7 @@
   font: 600 var(--text-cover)/1.3 var(--font-cover);
   letter-spacing: 0;
 }
-.result-heading p, .record-sheet .previous-meta {
+.result-heading p, .record-sheet .previous-meta, .record-sheet .review-date-rating {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-meta);
@@ -78,15 +78,26 @@
   gap: 0;
   scroll-margin-block-start: 16px;
 }
-.record-sheet .review-comparison > section { padding: 20px 0 22px; }
+.record-sheet .review-comparison > section { padding: 20px 0 22px; scroll-margin-block-start: 16px; }
 .record-sheet .previous-review { border-top: 1px solid var(--line); }
+.record-sheet .review-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .65em;
+}
+.record-sheet .record-edit-result {
+  margin: 0 0 8px;
+  color: var(--green);
+  font-size: var(--text-control);
+}
 .record-sheet .previous-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 .35em;
 }
-.record-sheet .review-text[aria-hidden="true"] {
+.record-sheet .review-text[aria-hidden="true"], .record-sheet .review-text[data-preview-only] {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -165,6 +176,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 3rem;
   }
+  /* Share the heading, optional save message and first line across both columns. */
+  .record-sheet .is-comparing > section {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-items: start;
+  }
+  .record-sheet .is-comparing .note-heading { grid-row: 1; }
+  .record-sheet .is-comparing .record-edit-result { grid-row: 2; }
+  .record-sheet .is-comparing .review-text { grid-row: 3; }
   .record-sheet .is-comparing .previous-review {
     position: relative;
     border-top: 0;

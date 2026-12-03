@@ -33,7 +33,7 @@ async function fallback({page, check}) {
   check('T02-08 private activity count and rated source still present',
     [await page.locator('.metric>strong').allTextContents(), await page.getByRole('link',{name:'원본 보기 →',exact:true}).getAttribute('href')],
     [['1건','1개','0개','0회'], '/records/' + record]);
-  check('T02-08 expiry excludes source genre from its average', (await page.locator('.genre-rating').filter({hasText:'드라마'}).innerText()).includes('평점 없음'), true);
+  check('T02-08 expiry excludes source genre from its ranking', await page.locator('.genre-rating').count(), 0);
 }
 
 async function expectedDetails(kind, id) {
@@ -60,9 +60,9 @@ async function realImports({page, report, check}) {
     const localGenreNames = new Set();
     for (const id of sourceGenres) {
       const match = sql("SELECT g.name FROM external_genre_map eg JOIN genre g ON g.id=eg.genre_id WHERE eg.source='TMDB' AND eg.media_type=" + literal(item.mediaType) + ' AND eg.external_genre_id=' + id);
-      localGenreNames.add(match || '미분류');
+      if (match) localGenreNames.add(match);
     }
-    const names = [...localGenreNames].sort();
+    const names = localGenreNames.size ? [...localGenreNames] : ['미분류'];
     const before = sql('SELECT COUNT(*) FROM viewing_record WHERE user_id=' + fixture.user_ids[0]);
     let localId;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -95,11 +95,12 @@ async function realImports({page, report, check}) {
           new URL(img.currentSrc).hostname === 'image.tmdb.org'), true);
     }
     const meta = await page.locator('.journal-caption p').first().innerText();
-    check(item.kind + ' saved year and genres visible', [meta.includes(String(year)), ...names.map(n => meta.includes(n))], Array(1 + names.length).fill(true));
+    check(item.kind + ' saved year and ordered genres visible', meta,
+      [isMovie ? '영화' : '드라마', ...names, year].join(' · '));
     const stored = sql('SELECT title,release_year,source,media_type,external_id FROM work WHERE id=' + localId).split('\t');
     check(item.kind + ' local metadata matches fresh TMDB response', stored, [expectedTitle,String(year),'TMDB',item.mediaType,String(item.id)]);
     check(item.kind + ' mapped genre names match official genre IDs',
-      sql('SELECT g.name FROM work_genre wg JOIN genre g ON g.id=wg.genre_id WHERE wg.work_id=' + localId).split(/\r?\n/).filter(Boolean).sort(), names);
+      sql('SELECT g.name FROM work_genre wg JOIN genre g ON g.id=wg.genre_id WHERE wg.work_id=' + localId + ' ORDER BY wg.tmdb_position').split(/\r?\n/).filter(Boolean), names);
     check(item.kind + ' importing did not create a personal record', sql('SELECT COUNT(*) FROM viewing_record WHERE user_id=' + fixture.user_ids[0]), before);
     report.works.push({type:item.mediaType,externalId:item.id,localId,title:expectedTitle,year,genres:names});
     await page.locator('.work-journal').screenshot({path:path.join(out, 'tmdb-live-' + item.kind + '.png')});

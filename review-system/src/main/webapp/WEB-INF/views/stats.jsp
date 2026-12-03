@@ -1,6 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn" %>
+<%@ taglib prefix="stats" tagdir="/WEB-INF/tags" %>
 <c:set var="journalPage" value="stats" scope="request"/>
 <%@ include file="common/header.jspf" %>
 <div class="stats-journal">
@@ -29,72 +30,22 @@
           <a class="stats-link stats-source-jump" href="#stats-sources">평점 원본 보기 <span aria-hidden="true">↓</span></a>
         </c:if>
       </div>
-      <c:choose>
-        <c:when test="${report.summary.recordCount == 0}">
-          <p class="notice" role="status">선택한 조건의 감상 기록이 없습니다. 기간이나 작품 조건을 바꿔 보세요.</p>
-        </c:when>
-        <c:otherwise>
-          <dl class="stats-leaders">
-            <div class="frequency-leader">
-              <dt>가장 많이 봄<c:if test="${fn:length(report.mostViewedGenres) > 1}"><span class="stats-tie">공동 1위</span></c:if></dt>
-              <dd>
-                <c:if test="${empty report.mostViewedGenres}">집계된 장르 없음</c:if>
-                <c:forEach items="${report.mostViewedGenres}" var="g">
-                  <span class="stats-leader-item"><strong class="genre-name"><c:out value="${g.name}"/></strong>
-                    <span class="genre-count"><c:out value="${g.recordCount}"/>건</span></span>
-                </c:forEach>
-              </dd>
-            </div>
-            <div class="rating-leader">
-              <dt>가장 높게 평가함<c:if test="${fn:length(report.topRatedGenres) > 1}"><span class="stats-tie">공동 1위</span></c:if></dt>
-              <dd>
-                <c:if test="${empty report.topRatedGenres}"><span class="muted">평가한 작품 없음</span></c:if>
-                <c:forEach items="${report.topRatedGenres}" var="g">
-                  <span class="stats-leader-item"><strong class="genre-name"><c:out value="${g.name}"/></strong>
-                    <span class="genre-average rating">평균 <fmt:formatNumber value="${g.averageRating}" pattern="0.00"/>점</span>
-                    <span class="genre-sample">평가 작품 <c:out value="${g.sampleSize}"/>개</span></span>
-                </c:forEach>
-              </dd>
-            </div>
-          </dl>
-        </c:otherwise>
-      </c:choose>
+      <c:if test="${report.summary.recordCount == 0}">
+        <p class="notice" role="status">선택한 조건의 감상 기록이 없습니다. 기간이나 작품 조건을 바꿔 보세요.</p>
+      </c:if>
       <div class="two-column stats-rankings">
         <section class="stats-frequency" aria-labelledby="stats-frequency-title">
           <header class="stats-rank-heading">
             <h3 id="stats-frequency-title">많이 본 장르</h3><span>감상 횟수</span>
           </header>
-          <c:forEach items="${report.genres}" var="g">
-            <div class="chart-row">
-              <span><span class="genre-name"><c:out value="${g.name}"/></span>
-                <c:if test="${fn:length(report.mostViewedGenres) > 1 && g.recordCount == report.mostViewedGenres[0].recordCount}"><small class="stats-tie">공동 1위</small></c:if></span>
-              <progress max="${report.summary.recordCount == 0 ? 1 : report.summary.recordCount}" value="${g.recordCount}"
-                        aria-label="<c:out value='${g.name}'/> 감상 기록 건수"></progress>
-              <strong class="genre-count"><c:out value="${g.recordCount}"/>건</strong>
-            </div>
-          </c:forEach>
+          <stats:genreRanking rows="${report.viewedGenres}" rated="false" leaderCount="${fn:length(report.mostViewedGenres)}" totalCount="${report.summary.recordCount}"/>
           <p class="chart-note">복수 장르 작품은 각 장르에 반영됩니다. 장르 건수 합계가 전체 기록 수를 넘을 수 있어요.</p>
         </section>
         <section class="stats-ratings" aria-labelledby="stats-ratings-title">
           <header class="stats-rank-heading">
             <h3 id="stats-ratings-title">높게 평가한 장르</h3><span>작품별 대표 평점</span>
           </header>
-          <c:forEach items="${report.highRatedGenres}" var="g">
-            <div class="genre-rating">
-              <div><strong class="genre-name"><c:out value="${g.name}"/></strong>
-                <c:if test="${fn:length(report.topRatedGenres) > 1 && g.averageRating == report.topRatedGenres[0].averageRating}"><span class="stats-tie">공동 1위</span></c:if>
-                <small><span class="genre-sample">평가 작품 <c:out value="${g.sampleSize}"/>개</span>
-                  <c:if test="${g.sampleSize > 0 && g.sampleSize < 3}"><span> · 표본 적음</span></c:if>
-                </small>
-              </div>
-              <c:choose>
-                <c:when test="${g.averageRating != null}">
-                  <strong class="genre-average rating">평균 <fmt:formatNumber value="${g.averageRating}" pattern="0.00"/>점</strong>
-                </c:when>
-                <c:otherwise><span class="muted">평점 없음</span></c:otherwise>
-              </c:choose>
-            </div>
-          </c:forEach>
+          <stats:genreRanking rows="${report.highRatedGenres}" rated="true" leaderCount="${fn:length(report.topRatedGenres)}" totalCount="${report.summary.recordCount}"/>
           <p class="chart-note">기간 내 최신 유효 평점 1개를 작품별로 반영합니다. 미평점은 0점이 아니며, 장르 평균의 단순 평균을 전체 평균으로 사용하지 않습니다.</p>
         </section>
       </div>
