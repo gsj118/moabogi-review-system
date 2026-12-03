@@ -26,9 +26,6 @@
     <h1 id="entry-heading"><c:out value="${pageTitle}"/></h1>
     <h2 id="record-work-title" data-expandable-title><c:out value="${work.title}"/></h2>
   </header>
-  <c:if test="${editing}">
-    <p class="edit-note">감상일·평점·감상평을 수정합니다. 현재 시청 상태는 유지됩니다.</p>
-  </c:if>
   <c:if test="${conflict}">
     <section class="notice" aria-labelledby="conflict-heading">
       <h2 id="conflict-heading">최신 기록과 작성 중인 내용을 비교하세요.</h2>
@@ -100,23 +97,21 @@
       <c:if test="${reviewError}"><small id="review-error" class="field-error" data-error-for="review"><c:out value="${message}"/></small></c:if>
     </div>
 
-    <c:if test="${not editing}">
-      <div class="completion-option">
-        <c:choose>
-          <c:when test="${historySummary.currentState == 'COMPLETED'}">
-            <p class="completed-info">이미 시청 완료로 표시한 작품입니다.</p>
-          </c:when>
-          <c:otherwise>
-            <label class="completion-choice" for="mark-complete">
-              <input id="mark-complete" type="checkbox" name="action" value="COMPLETE"
-                     ${recordForm.action == 'COMPLETE' ? 'checked' : ''} aria-describedby="complete-effect">
-              이 작품을 다 봤어요
-            </label>
-            <p id="complete-effect" role="status"><span>시청 상태가 ‘<c:out value="${stateName}" default="미지정"/>’에서 ‘완료’로 바뀝니다.</span></p>
-          </c:otherwise>
-        </c:choose>
-      </div>
-    </c:if>
+    <div class="completion-option">
+      <c:choose>
+        <c:when test="${historySummary.currentState == 'COMPLETED'}">
+          <p class="completed-info">이미 시청 완료로 표시한 작품입니다.</p>
+        </c:when>
+        <c:otherwise>
+          <label class="completion-choice" for="mark-complete">
+            <input id="mark-complete" type="checkbox" name="action" value="COMPLETE"
+                   ${recordForm.action == 'COMPLETE' ? 'checked' : ''} ${conflict ? 'disabled' : ''} aria-describedby="complete-effect">
+            이 작품을 다 봤어요
+          </label>
+          <p id="complete-effect" role="status"><span>시청 상태가 ‘<c:out value="${stateName}" default="미지정"/>’에서 ‘완료’로 바뀝니다.</span></p>
+        </c:otherwise>
+      </c:choose>
+    </div>
     <div class="entry-submit">
       <c:if test="${not conflict}">
         <button type="submit" class="button"><c:choose>

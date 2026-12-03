@@ -164,7 +164,7 @@ erDiagram
 - `PAST`: 기록과 요청 결과만 저장합니다. 현재 상태를 건드리지 않습니다.
 - 상태만 완료: 상태 upsert만 수행합니다. 감상일·평점·감상평을 만들지 않습니다.
 - 요청 UUID는 작성 화면에서 세션에 발급하고 서버에서도 확인합니다. DB의 유일 키는 동시 재전송을 직렬화합니다. 같은 요청·같은 내용은 기존 기록으로 이동하고, 내용이 다르거나 삭제된 요청 재사용은 409로 안내합니다.
-- 기록 수정은 소유자·작품을 고정하고 `version`으로 오래된 수정 요청을 거부합니다. 날짜·평점·감상평만 바꿉니다.
+- 기록 수정은 소유자·작품을 고정하고 `version`으로 오래된 수정 요청을 거부합니다. ‘이 작품을 다 봤어요’를 선택하면 날짜·평점·감상평 수정과 작품의 시청 완료를 함께 저장합니다. 선택을 생략하면 기존 시청 상태를 유지합니다.
 - 삭제와 상태 해제는 서로 독립적입니다. 앱 시작 시 SQL 초기화·시드 실행은 하지 않습니다.
 - 임시 SQL CHECK로 상태 저장을 실패시킨 실제 MySQL 시험에서 기록·상태·요청 예약의 전체 롤백을 검증했습니다.
 
@@ -184,7 +184,7 @@ erDiagram
 | /records | POST / 회원 | RecordForm, CSRF | 새 기록 또는 동일 요청의 기존 기록 |
 | /records/{id} | GET / 소유자 | 경로 ID | 개인 상세; 타인·없는 ID 모두 404 |
 | /records/{id}/edit | GET / 소유자 | 경로 ID | 수정 폼 |
-| /records/{id} | POST / 소유자 | viewedOn,rating,review,version,CSRF | 수정; 오래된 version은 409 |
+| /records/{id} | POST / 소유자 | viewedOn,rating,review,version,action(선택),CSRF | 감상 수정과 선택한 시청 완료를 함께 저장. 오래된 version은 409 |
 | /records/{id}/delete | GET / 소유자 | 경로 ID | 읽기 전용 삭제 확인 |
 | /records/{id}/delete | POST / 소유자 | CSRF | 삭제 후 목록 |
 | /states | GET / 회원 | status | 현재 상태별 개인 작품 |

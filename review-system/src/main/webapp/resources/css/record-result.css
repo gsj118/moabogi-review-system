@@ -79,6 +79,8 @@
   scroll-margin-block-start: 16px;
 }
 .record-sheet .review-comparison > section { padding: 20px 0 22px; scroll-margin-block-start: 16px; }
+/* An edit returns focus to its reading position, which can span several screens. */
+.record-sheet .review-comparison > section[tabindex="-1"]:focus { outline: none; }
 .record-sheet .previous-review { border-top: 1px solid var(--line); }
 .record-sheet .review-controls {
   display: flex;

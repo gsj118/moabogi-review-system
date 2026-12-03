@@ -100,6 +100,49 @@ async function responsiveForm(page) {
   }
 }
 
+async function checkReviewEdits(page, workId, state) {
+  const detail = page.url();
+  const edit = page.getByRole('link', {name:'이번 감상 수정', exact:true});
+  const update = button(page, '수정 저장');
+  const cancel = page.getByRole('link', {name:'취소', exact:true});
+  const body = '다시 본 장면에 대한 감상평을 고쳤습니다.';
+  await page.goto(base + '/works/' + workId);
+  await page.locator('#status').selectOption('WATCHING');
+  assert.equal(await submit(page, button(page,'상태 변경')), 200);
+  await page.goto(detail);
+  assert.equal(await submit(page, edit), 200);
+  check('수정 폼은 완료 선택 해제로 시작', await checkBox(page).isChecked(), false);
+  await page.locator('#review').fill(body);
+  check('감상평만 수정하면 기록 수·시청 중 유지', [
+    await submit(page, update), state(workId), await page.locator('#current-review .review-text').textContent()
+  ], [200,'2/WATCHING',body]);
+  assert.equal(await submit(page, edit), 200);
+  await checkBox(page).check();
+  check('완료 선택 후 취소하면 시청 중 유지', [await submit(page,cancel),state(workId)], [200,'2/WATCHING']);
+  assert.equal(await submit(page, edit), 200);
+  const date = await page.locator('#viewedOn').inputValue();
+  await page.locator('#viewedOn').fill('2099-10-12');
+  await page.locator('#review').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await checkBox(page).evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press('Space');
+  check('수정 폼에서 키보드로 완료 선택 시 현재 상태 안내', [
+    await checkBox(page).isChecked(), await page.locator('#complete-effect span').isVisible(),
+    (await page.locator('#complete-effect').innerText()).includes('시청 중')
+  ], [true,true,true]);
+  check('수정 오류는 체크와 본문을 보존하고 시청 중 유지', [
+    await submit(page, update), await checkBox(page).isChecked(), await page.locator('#review').inputValue(), state(workId)
+  ], [400,true,body,'2/WATCHING']);
+  await page.locator('#viewedOn').fill(date);
+  check('완료 선택으로 수정 저장하면 같은 두 건·시청 완료·완료 안내', [
+    await submit(page, update, true), state(workId), (await page.locator('.record-edit-result').innerText()).includes('시청 상태를 ‘완료’로 표시했어요.')
+  ], [200,'2/COMPLETED',true]);
+  assert.equal(await submit(page, edit), 200);
+  check('완료 작품의 수정 폼에 기존 완료 안내', [
+    await checkBox(page).count(), await page.getByText('이미 시청 완료로 표시한 작품입니다.', {exact:true}).count()
+  ], [0,1]);
+}
+
 async function run() {
   assert.ok(Number.isSafeInteger(movie) && movie > 0 && Number.isSafeInteger(tv) && tv > 0 && movie !== tv, 'Set movie and TV fixture IDs');
   const jdbc = fs.readFileSync(path.join(runtime,'test.properties'),'utf8').match(/^db\.url=jdbc:mysql:\/\/127\.0\.0\.1:(\d+)\/review_system_test(?:\?|$)/m);
@@ -186,6 +229,7 @@ async function run() {
     check('기완료의 추가 기록은 한 건·상태 유지', [await submit(form,save(form)),state(movie)], [200,'2/COMPLETED']);
     check('열어 둔 독립 초안의 입력과 요청 보존', [await scratch.locator('#review').inputValue(),
       await scratch.locator('#viewedOn').inputValue(),await scratch.locator('[name=token]').inputValue() === scratchToken], ['보존할 별도 시험 초안',day,true]);
+    await checkReviewEdits(form, movie, state);
 
     await form.goto(base+'/works/'+tv);
     await form.locator('#status').selectOption('WATCHING');

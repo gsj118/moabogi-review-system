@@ -1,5 +1,6 @@
 <p class="record-edit-result" role="status">
   <c:out value="${editedDateLabel}"/> 감상을 수정했습니다.
+  <c:if test="${editedCompleted}">시청 상태를 ‘완료’로 표시했어요.</c:if>
   <c:if test="${editedId != record.id && editedId != previousViewing.id}">
     <a class="source-link" href="<c:url value='/records/${editedId}'/>">수정한 감상 보기</a>
   </c:if>

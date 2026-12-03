@@ -67,6 +67,10 @@ public class RecordForm {
      */
     public String getAction() { return action; }
     /**
+     * @return 회원이 감상 저장과 함께 작품을 시청 완료로 표시하도록 선택했는지 여부
+     */
+    public boolean isCompletionRequested() { return "COMPLETE".equals(action); }
+    /**
      * @brief 저장 동작을 그대로 보관하며 허용값 검사는 서비스가 수행합니다.
      * @param v 저장 동작 코드
      */

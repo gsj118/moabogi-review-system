@@ -114,7 +114,7 @@ public class RecordController {
             if (result.isDuplicate()) {
                 message = "이미 처리된 저장 요청입니다. 기존 기록을 보여드립니다.";
             } else {
-                message = "COMPLETE".equals(form.getAction()) ? "감상을 저장하고 시청 상태를 ‘완료’로 표시했어요."
+                message = form.isCompletionRequested() ? "감상을 저장하고 시청 상태를 ‘완료’로 표시했어요."
                         : "감상을 저장했어요.";
                 if (result.getSameDayExisting() > 0) {
                     message += " 같은 날짜의 기존 기록 " + result.getSameDayExisting() + "건과 별개의 감상으로 저장했습니다.";
@@ -257,6 +257,7 @@ public class RecordController {
             return editForm(userId, existing, fromRecord, view, titleDate, draft, model);
         }
         flash.addFlashAttribute("editedId", id);
+        flash.addFlashAttribute("editedCompleted", draft.isCompletionRequested());
         flash.addFlashAttribute("editedDateLabel", REVIEW_DATE.format(LocalDate.parse(draft.getViewedOn())));
         // A date change can replace the previous viewing and rating basis. Read the origin after saving.
         Map<String,Object> origin = null;

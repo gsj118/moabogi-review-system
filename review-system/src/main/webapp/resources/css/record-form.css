@@ -21,7 +21,6 @@
   letter-spacing: 0;
   color: var(--ink);
 }
-.worksheet .edit-note { margin-bottom: 18px; font-size: var(--text-meta); }
 .worksheet .entry-meta {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);

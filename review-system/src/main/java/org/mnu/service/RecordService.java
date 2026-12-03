@@ -107,7 +107,7 @@ public class RecordService {
      */
     public Map<String,Object> workSummary(long userId,long workId) {works.get(workId);return workSummaries(userId,Collections.singletonList(workId)).get(workId);}
     /**
-     * @brief 감상일, 선택 평점과 감상평을 검증해 저장용 값을 만듭니다.
+     * @brief 감상일, 선택 평점, 감상평과 저장 동작을 검증해 저장용 값을 만듭니다.
      * @details 감상일은 연도 1000 이상인 오늘 또는 과거 날짜입니다.
      * 평점은 NULL 또는 0.5~5.0의 0.5 간격이며 감상평은 최대 4000자입니다.
      * @param form 검증할 감상 입력
@@ -127,6 +127,7 @@ public class RecordService {
         // A textarea counts each line break once, while HTML forms send it as CRLF.
         String review = form.getReview().replace("\r\n", "\n").replace('\r', '\n');
         if (review.length() > 4000) throw new InputError("감상평은 4,000자 이내로 입력하세요.");
+        if (!"PAST".equals(form.getAction()) && !form.isCompletionRequested()) throw new InputError("기록 저장 동작을 선택하세요.");
         Map<String,Object> row=new HashMap<String,Object>();row.put("viewedOn",date);row.put("rating",rating);row.put("review",review);return row;
     }
     /**
@@ -153,7 +154,6 @@ public class RecordService {
      */
     @Transactional public SubmitResult submit(long userId,RecordForm form) {
         Map<String,Object> row=validate(form);works.get(form.getWorkId());
-        if(!"PAST".equals(form.getAction()) && !"COMPLETE".equals(form.getAction()))throw new InputError("기록 저장 동작을 선택하세요.");
         try {if(!UUID.fromString(form.getToken()).toString().equals(form.getToken()))throw new IllegalArgumentException();}catch(RuntimeException e){throw new InputError("작성 화면을 다시 열어 저장하세요.");}
         String fingerprint=hash(row,form);
         if(mapper.reserve(userId,form.getToken(),fingerprint)==0) {
@@ -164,20 +164,28 @@ public class RecordService {
         }
         int sameDayExisting = mapper.sameDayCount(userId, form.getWorkId(), (LocalDate) row.get("viewedOn"));
         row.put("userId",userId);row.put("workId",form.getWorkId());mapper.insert(row);long id=((Number)row.get("id")).longValue();
-        if("COMPLETE".equals(form.getAction()))mapper.setState(userId,form.getWorkId(),"COMPLETED");
+        if (form.isCompletionRequested()) mapper.setState(userId, form.getWorkId(), "COMPLETED");
         mapper.finish(userId,form.getToken(),id);return new SubmitResult(id, false, sameDayExisting);
     }
     /**
      * @brief 소유권과 version을 검사해 감상 내용을 수정합니다.
-     * @details 감상일, 평점과 감상평만 갱신하며 작품 소유자와 현재 시청 상태는 바꾸지 않습니다.
+     * @details 감상일, 평점과 감상평을 갱신하고 완료를 선택하면 같은 트랜잭션에서 해당 작품을 완료로 표시합니다.
      * @param userId 인증된 회원 식별자
      * @param id 수정할 감상 기록 식별자
      * @param form 새 감상 내용과 편집 시점의 version
      * @throws InputError 본인 기록이 없거나 입력 오류 또는 version 충돌인 경우
      */
-    @Transactional public void update(long userId,long id,RecordForm form) {
-        get(userId,id);Map<String,Object> row=validate(form);row.put("id",id);row.put("userId",userId);row.put("version",form.getVersion());
-        if(mapper.update(row)!=1)throw new InputError("다른 창에서 기록이 변경되었습니다. 최신 기록을 확인하세요.",409);
+    @Transactional public void update(long userId, long id, RecordForm form) {
+        Map<String,Object> record = get(userId, id);
+        Map<String,Object> row = validate(form);
+        row.put("id", id);
+        row.put("userId", userId);
+        row.put("version", form.getVersion());
+        if (mapper.update(row) != 1) throw new InputError("다른 창에서 기록이 변경되었습니다. 최신 기록을 확인하세요.", 409);
+        if (form.isCompletionRequested()) {
+            long workId = ((Number) record.get("workId")).longValue();
+            mapper.setState(userId, workId, "COMPLETED");
+        }
     }
     /**
      * @brief 본인 감상 기록만 삭제하고 공용 작품과 현재 상태는 유지합니다.

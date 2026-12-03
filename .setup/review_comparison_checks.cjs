@@ -23,6 +23,13 @@ const dateLabel = iso => iso.split('-').slice(1).map(Number).join('월 ') + '일
 const cancel = page => page.getByRole('link', {name: '취소', exact: true});
 const save = page => page.getByRole('button', {name: '수정 저장', exact: true});
 
+function visibleFocus(el) {
+  const style = getComputedStyle(el);
+  const rect = el.getBoundingClientRect();
+  return el.matches(':focus-visible') && (style.outlineStyle !== 'none' || style.boxShadow !== 'none')
+    && rect.bottom > 0 && rect.top < innerHeight;
+}
+
 async function enterEdit(page, pair, side, expanded) {
   await go(page, '/records/' + pair.current.id);
   if (expanded) await toggle(page, false).click();
@@ -35,12 +42,17 @@ async function assertReturn(page, check, label, pair, side, expanded) {
   const url = new URL(page.url());
   const section = page.locator('.' + side + '-review');
   await page.waitForFunction(id => document.activeElement?.id === id, side + '-review');
-  const [onScreen, focused] = await section.evaluate(el => {
+  const [onScreen, outline] = await section.evaluate(el => {
     const rect = el.getBoundingClientRect();
-    return [rect.top < innerHeight && rect.bottom > 0, el === document.activeElement];
+    return [rect.top < innerHeight && rect.bottom > 0, getComputedStyle(el).outlineStyle];
   });
-  check(label, [url.pathname, url.hash, await toggle(page, expanded).getAttribute('aria-expanded'), focused, onScreen],
-    ['/records/' + pair.current.id, '#' + side + '-review', String(expanded), true, true]);
+  check(label, [url.pathname, url.hash, await toggle(page, expanded).getAttribute('aria-expanded'), onScreen, outline],
+    ['/records/' + pair.current.id, '#' + side + '-review', String(expanded), true, 'none']);
+  const firstLink = section.getByRole('link').first();
+  await page.keyboard.press('Tab');
+  check(label + ' 다음 Tab으로 해당 감상의 링크·포커스 표시', [
+    await firstLink.evaluate(el => el === document.activeElement), await firstLink.evaluate(visibleFocus)
+  ], [true,true]);
 }
 
 // The first pass saves an observable edit. The second restores the supplied reviews.
@@ -149,14 +161,16 @@ async function textLayout(text) {
   });
 }
 
-async function checkLongLayouts(page, url, texts, check, report) {
+async function checkLongLayouts(page, pair, texts, check, report) {
   const current = page.locator('.current-review'), previous = page.locator('.previous-review');
   const reading = current.locator('.review-text'), preview = previous.locator('.review-text');
   report.longLayouts = [];
   for (const [width,height] of [[1366,768], [960,768], [959,768], [390,844], [320,568]]) {
     const label = width + 'px ';
     await page.setViewportSize({width,height});
-    await go(page, url);
+    await enterEdit(page, pair, 'current', false);
+    await submit(page, save(page));
+    await assertReturn(page, check, label + '4,000자 수정 직후 본문 테두리 없이 복귀', pair, 'current', false);
     await page.evaluate(() => document.fonts.ready);
     const open = toggle(page, false);
     const start = await current.boundingBox(), below = await previous.boundingBox();
@@ -169,12 +183,6 @@ async function checkLongLayouts(page, url, texts, check, report) {
     const currentEdit = editLink(page, 'current'), previousEdit = editLink(page, 'previous');
     const previousOriginal = previous.locator('.previous-meta a');
     const reached = new Set();
-    const visibleFocus = el => {
-      const style = getComputedStyle(el);
-      const rect = el.getBoundingClientRect();
-      return el.matches(':focus-visible') && (style.outlineStyle !== 'none' || style.boxShadow !== 'none')
-        && rect.bottom > 0 && rect.top < innerHeight;
-    };
     await current.focus();
     for (let step = 0; step < 6; step++) {
       await page.keyboard.press('Tab');
@@ -389,7 +397,7 @@ async function scenario({page, browser, report, check}) {
   await page.locator('#review').fill(longCurrent);
   await submit(page, page.getByRole('button', {name:'수정 저장', exact:true}));
   check('4,000자 두 원문을 실제 저장', [longText.length,longCurrent.length], [4000,4000]);
-  await checkLongLayouts(page, p(c), {current:longCurrent, previous:longText}, check, report);
+  await checkLongLayouts(page, pair, {current:longCurrent, previous:longText}, check, report);
   await go(page, stats);
   check('T09-03 totals recalculate after delete', [await page.locator('.metric>strong').allTextContents(), await page.locator('#rated-percent').innerText(), await representative.getAttribute('href')],
     [['2건','1개','1개','1회'], '50%', p(c)]);
