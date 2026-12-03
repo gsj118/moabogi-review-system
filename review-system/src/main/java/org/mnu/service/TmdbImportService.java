@@ -28,12 +28,15 @@ public class TmdbImportService {
         private static final long serialVersionUID = 1L;
         private final List<Map<String,Object>> matches;
         private final String title;
-        ConfirmationRequired(String title, List<Map<String,Object>> matches) {
+        private final Integer releaseYear;
+        ConfirmationRequired(String title, Integer releaseYear, List<Map<String,Object>> matches) {
             super("같은 제목·유형의 작품이 있습니다. 기존 작품을 확인하세요.", 409);
             this.title = title;
+            this.releaseYear = releaseYear;
             this.matches = matches;
         }
         public String getTitle() { return title; }
+        public Integer getReleaseYear() { return releaseYear; }
         public List<Map<String,Object>> getMatches() { return matches; }
     }
 
@@ -58,8 +61,9 @@ public class TmdbImportService {
                 if (ready(latest)) return id(latest);
                 if (latest == null) {
                     if (!confirmDuplicate) {
-                        List<Map<String,Object>> matches = mapper.duplicates((String) row.get("title"), mediaType);
-                        if (!matches.isEmpty()) throw new ConfirmationRequired((String) row.get("title"), matches);
+                        List<Map<String,Object>> matches = mapper.manualImportMatches((String) row.get("title"), mediaType);
+                        if (!matches.isEmpty()) throw new ConfirmationRequired((String) row.get("title"),
+                                (Integer) row.get("releaseYear"), matches);
                     }
                     try { mapper.insertExternal(row); }
                     catch (DuplicateKeyException collision) { throw new ConcurrentInsert(collision); }

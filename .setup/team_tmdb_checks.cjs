@@ -1,5 +1,6 @@
 'use strict';
 
+const assert = require('node:assert/strict');
 const path = require('node:path');
 const {fixture, go, idOf, literal, out, run, sql, submit} = require('./team_browser_fixture.cjs');
 const live = process.argv.includes('--live');
@@ -7,13 +8,11 @@ const live = process.argv.includes('--live');
 async function fallback({page, check}) {
   const title = '로컬 & 직접 등록 ' + fixture.prefix;
   await go(page, '/works/search-external?' + new URLSearchParams({query:title,mediaType:'TV'}));
-  check('offline explanation is visible', await page.getByText(/지금은 TMDB 검색을 이용할 수 없습니다/).count(), 1);
-  check('offline page has no external query form', await page.locator('#external-query').count(), 0);
-  await submit(page, page.getByRole('link',{name:'등록된 작품 검색',exact:true}));
   const local = new URL(page.url());
-  check('local fallback keeps title and medium', [local.pathname, local.searchParams.get('keyword'), local.searchParams.get('mediaType')], ['/works',title,'TV']);
-  await page.goBack();
-  await submit(page, page.getByRole('link',{name:'작품 직접 등록',exact:true}));
+  check('기존 검색 주소에서 제목·유형을 통합 검색에 복원', [local.pathname, local.searchParams.get('keyword'), local.searchParams.get('mediaType')], ['/works',title,'TV']);
+  check('미연결이면 등록 작품만 조회한 점을 안내', (await page.locator('[data-search-status]').innerText()).includes('등록된 작품'), true);
+  check('미연결을 전체 검색 결과 없음으로 안내하지 않음', await page.getByText('검색 결과가 없습니다.',{exact:true}).isVisible(), false);
+  await submit(page, page.getByRole('link',{name:/작품 직접 등록/}).first());
   check('manual fallback preserves title', await page.locator('#title').inputValue(), title);
 
   // A stale provider entry must not delete or change the member's own work history.
@@ -46,6 +45,75 @@ async function expectedDetails(kind, id) {
   return response.json();
 }
 
+// No fixed catalogue record needs to be removed to exercise a first import.
+async function discoverNewWork({page, check}, query) {
+  const user = Number(fixture.user_ids[0]);
+  const count = table => Number(sql('SELECT COUNT(*) FROM ' + table));
+  const before = [count('work'),count('viewing_record'),count('user_work_state')];
+  const url = '/works?' + new URLSearchParams({keyword:query});
+  const remote = page.locator('article[data-work=""][data-external-id]:not([data-external-id=""])');
+  await go(page,'/works/search-external?' + new URLSearchParams({query}));
+  check('기존 전체 유형 TMDB 주소에서 검색어 보존',[
+    new URL(page.url()).pathname,new URL(page.url()).searchParams.get('keyword'),await page.locator('#mediaType').inputValue()
+  ],['/works',query,'']);
+  await remote.first().waitFor({timeout:15000});
+  const media = await page.locator('article[data-external-id]:not([data-external-id=""])')
+    .evaluateAll(works => [...new Set(works.map(work => work.dataset.mediaType))].sort());
+  check('전체 유형 실제 검색에 영화와 드라마만 표시',media,['MOVIE','TV']);
+  check('검색 자체로 작품·감상·상태를 추가하지 않음',
+    [count('work'),count('viewing_record'),count('user_work_state')],before);
+  const row = remote.first();
+  const type = await row.getAttribute('data-media-type');
+  const externalId = Number(await row.getAttribute('data-external-id'));
+  const selector = 'article[data-media-type="' + type + '"][data-external-id="' + externalId + '"]';
+  const selected = page.locator(selector);
+  const details = await expectedDetails(type === 'MOVIE' ? 'movie' : 'tv',externalId);
+  const externalGenres = details.genres.map(g => Number(g.id));
+  assert.ok(externalGenres.length && externalGenres.every(id => Number.isSafeInteger(id) && id > 0));
+  const genre = Number(sql("SELECT genre_id FROM external_genre_map WHERE source='TMDB' AND media_type=" +
+    literal(type) + ' AND external_genre_id IN (' + externalGenres.join(',') + ') ORDER BY genre_id LIMIT 1'));
+  assert.ok(Number.isSafeInteger(genre) && genre > 0, 'chosen official result has a mapped genre');
+  const filtered = url + '&genreId=' + genre;
+  await go(page,filtered);
+  await selected.waitFor();
+  check('미등록 결과에도 선택한 장르가 적용됨',await selected.count(),1);
+  const pref = 'user_id=' + user + ' AND genre_id=' + genre;
+  assert.equal(sql('SELECT COUNT(*) FROM user_hidden_genre WHERE ' + pref),'0');
+  try {
+    sql('INSERT INTO user_hidden_genre(user_id,genre_id) VALUES (' + user + ',' + genre + ')');
+    // The synchronous fallback makes the completed, server-filtered page observable.
+    await go(page,filtered + '&combined=true');
+    check('장르 숨김을 같은 TMDB 검색 및 선택 장르에 적용',await selected.count(),0);
+  } finally {
+    sql('DELETE FROM user_hidden_genre WHERE ' + pref);
+  }
+  await go(page,url);
+  await selected.waitFor();
+  const openRecord = selected.getByRole('button',{name:'감상 남기기',exact:true});
+  await Promise.all([page.waitForNavigation(),openRecord.press('Enter')]);
+  const confirm = page.locator('form').filter({has:page.locator('input[name="confirmDuplicate"][value="true"]')});
+  if (await confirm.count()) await submit(page,confirm.getByRole('button'));
+  const id = Number(new URL(page.url()).searchParams.get('workId'));
+  assert.ok(Number.isSafeInteger(id) && id > 0);
+  const target = 'source=\'TMDB\' AND media_type=' + literal(type) + ' AND external_id=' + externalId;
+  try {
+    check('미등록 작품에서 바로 공통 작성 화면과 기본 체크 해제',[
+      new URL(page.url()).pathname,await page.locator('#entry-heading').innerText(),
+      await page.locator('#mark-complete').isChecked(),Number(sql('SELECT id FROM work WHERE ' + target))
+    ],['/records/new','감상 남기기',false,id]);
+    await submit(page,page.getByRole('link',{name:'취소',exact:true}));
+    check('작성 취소로 감상·상태를 바꾸지 않음',[count('viewing_record'),count('user_work_state')],before.slice(1));
+    await go(page,url);
+    await selected.waitFor();
+    await page.locator('[data-more][aria-disabled="false"]').waitFor({state:'attached'});
+    check('검색을 다시 해도 같은 외부 작품 행 한 개와 기존 작성 링크',[
+      await selected.count(),await selected.getAttribute('data-work'),await selected.getByRole('link',{name:'감상 남기기',exact:true}).count()
+    ],[1,String(id),1]);
+  } finally {
+    sql('DELETE FROM work WHERE ' + target + ' AND id=' + id + ' AND created_by=' + user);
+  }
+}
+
 async function realImports({page, report, check}) {
   report.works = [];
   for (const item of [
@@ -66,14 +134,15 @@ async function realImports({page, report, check}) {
     const before = sql('SELECT COUNT(*) FROM viewing_record WHERE user_id=' + fixture.user_ids[0]);
     let localId;
     for (let attempt = 0; attempt < 2; attempt++) {
-      await go(page, '/works/search-external');
-      await page.locator('#external-query').fill(item.query);
-      await page.locator('#external-type').selectOption(item.mediaType);
-      await submit(page, page.getByRole('button', {name:'TMDB 검색',exact:true}));
-      const form = page.locator('.tmdb-result form').filter({has:page.locator('input[name="externalId"][value="' + item.id + '"]')});
-      check(item.kind + ' official source is in search results ' + attempt, await form.count(), 1);
-      // Duplicate title confirmation may return a 409 page.
-      await Promise.all([page.waitForNavigation(), form.getByRole('button').click()]);
+      await go(page, '/works');
+      await page.locator('#keyword').fill(item.query);
+      await page.locator('#mediaType').selectOption(item.mediaType);
+      await submit(page, page.getByRole('button', {name:'검색',exact:true}));
+      const row = page.locator('article[data-external-id="' + item.id + '"][data-media-type="' + item.mediaType + '"]');
+      await row.waitFor();
+      check(item.kind + ' official source is shown once in combined results ' + attempt, await row.count(), 1);
+      // The heading opens either the external import confirmation or the known work.
+      await Promise.all([page.waitForNavigation(), row.locator('h2').locator('button,a').click()]);
       const duplicate = page.locator('form').filter({has:page.locator('input[name="confirmDuplicate"][value="true"]')});
       if (await duplicate.count()) await submit(page, duplicate.getByRole('button'));
       const savedId = idOf(page.url(), 'works');
@@ -105,6 +174,7 @@ async function realImports({page, report, check}) {
     report.works.push({type:item.mediaType,externalId:item.id,localId,title:expectedTitle,year,genres:names});
     await page.locator('.work-journal').screenshot({path:path.join(out, 'tmdb-live-' + item.kind + '.png')});
   }
+  await discoverNewWork({page,check},'괴물');
 }
 
 run(live ? 'tmdb-live' : 'tmdb-offline', live ? realImports : fallback)

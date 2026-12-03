@@ -43,6 +43,7 @@ public interface WorkMapper {
      * @return 중복 등록 확인에 사용할 기존 작품 후보
      */
     List<Map<String,Object>> duplicates(@Param("title") String title, @Param("mediaType") String type);
+    List<Map<String,Object>> manualImportMatches(@Param("title") String title, @Param("mediaType") String type);
     /**
      * @brief 직접 등록 작품을 MANUAL 공급원과 NULL 외부 ID로 저장합니다.
      * @param work 작품 기본 정보와 createdBy; 성공 후 생성된 id가 채워집니다.
@@ -96,6 +97,9 @@ public interface WorkMapper {
      */
     int deleteGenre(long id);
     Map<String,Object> externalWork(@Param("mediaType") String type, @Param("externalId") long externalId);
+    List<Map<String,Object>> searchIdentities(@Param("userId") long userId, @Param("q") QueryFilter filter,
+                                             @Param("works") List<Map<String,Object>> works);
+    List<Map<String,Object>> searchGenreMappings(@Param("userId") long userId);
     Map<String,Object> lockExternalWork(@Param("id") long id);
     List<Map<String,Object>> genreRefreshCandidates(@Param("afterId") long afterId, @Param("limit") int limit);
     int insertExternal(Map<String,Object> work);

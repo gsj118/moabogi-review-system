@@ -37,6 +37,12 @@ public class WorkService {
         return mapper.list(userId, q);
     }
     public List<Map<String,Object>> list(QueryFilter q) { return list(0, q); }
+
+    /** 통합 검색에서는 두 검색원의 마지막 페이지가 다를 수 있어 요청한 위치를 그대로 조회합니다. */
+    public List<Map<String,Object>> catalogPage(long userId, QueryFilter q) {
+        q.validate();
+        return mapper.list(userId, q);
+    }
     /**
      * @brief 작품 조회 조건을 검증하고 같은 조건의 전체 작품 수를 반환합니다.
      * @param q 제목, 유형과 장르 등의 조회 조건

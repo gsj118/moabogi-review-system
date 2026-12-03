@@ -15,6 +15,8 @@ import org.mnu.domain.InputError;
 import org.mnu.mapper.WorkMapper;
 import org.mnu.mapper.RecordMapper;
 import org.mnu.service.TmdbImportService;
+import org.mnu.service.CatalogSearchService;
+import org.mnu.domain.QueryFilter;
 import org.mnu.service.WorkService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockServletContext;
@@ -118,11 +120,57 @@ public class TmdbImportIT {
         assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM viewing_record WHERE work_id=?", Integer.class, id).intValue());
     }
 
+    @Test public void unifiedSearchAppliesMemberGenresAndReusesEvenExpiredIdentityWithoutWriting() {
+        long movieId = imports.importWork(user, "MOVIE", externalId, false);
+        String search = "{\"total_pages\":2,\"results\":["
+                + "{\"id\":" + externalId + ",\"media_type\":\"movie\",\"title\":\"" + title + "\",\"genre_ids\":[" + externalId + "]},"
+                + "{\"id\":" + externalId + ",\"media_type\":\"tv\",\"name\":\"" + title + "\",\"genre_ids\":[" + externalId + "]}]}";
+        server.createContext("/3/search/multi", exchange -> {
+            byte[] bytes = search.getBytes(StandardCharsets.UTF_8);
+            try {
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
+            } finally { exchange.close(); }
+        });
+        CatalogSearchService searcher = new CatalogSearchService(client, mapper);
+        QueryFilter q = new QueryFilter();
+        q.setKeyword(title);
+        TmdbClient.SearchPage all = searcher.external(user, q, 1);
+        assertEquals(2, all.getPages());
+        assertEquals(2, all.getWorks().size());
+        assertEquals(movieId, all.getWorks().get(0).get("id"));
+        assertEquals(true, all.getWorks().get(0).get("listedLocally"));
+        assertNull(all.getWorks().get(1).get("id"));
+        assertEquals("미분류", all.getWorks().get(1).get("genreNames"));
+
+        q.setGenreId(genre);
+        assertEquals(1, searcher.external(user, q, 1).getWorks().size());
+        db.update("INSERT INTO user_hidden_genre(user_id,genre_id) VALUES(?,?)", user, genre);
+        assertTrue(searcher.external(user, q, 1).getWorks().isEmpty());
+        q.setGenreId(0);
+        assertEquals("TV", searcher.external(user, q, 1).getWorks().get(0).get("mediaType"));
+        db.update("DELETE FROM user_hidden_genre WHERE user_id=?", user);
+        db.update("INSERT INTO user_hidden_genre(user_id,genre_id) VALUES(?,?)", user, mapper.unclassifiedGenre());
+        db.update("UPDATE work SET external_fetched_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 181 DAY) WHERE id=?", movieId);
+        List<Map<String,Object>> visible = searcher.external(user, q, 1).getWorks();
+        assertEquals(1, visible.size());
+        assertEquals(title, visible.get(0).get("title"));
+        assertEquals(movieId, visible.get(0).get("id"));
+        assertEquals(true, visible.get(0).get("refreshRequired"));
+        assertEquals(false, visible.get(0).get("listedLocally"));
+        assertEquals("외부 작품 정보 갱신 필요", mapper.get(movieId).get("title"));
+        assertNull(mapper.externalWork("TV", externalId));
+    }
+
     @Test public void manualCandidateRequiresExplicitSeparateRegistrationAndStaleEntryRefreshes() {
+        db.update("INSERT INTO work(title,media_type,source,external_id,external_fetched_at,created_by) VALUES(?,'MOVIE','TMDB',?,UTC_TIMESTAMP(),?)",
+                title, externalId + 1, user);
         db.update("INSERT INTO work(title,media_type,source,created_by) VALUES(?,'MOVIE','MANUAL',?)", title, user);
-        long manual = db.queryForObject("SELECT id FROM work WHERE title=? AND created_by=?", Long.class, title,user);
+        long manual = db.queryForObject("SELECT id FROM work WHERE title=? AND created_by=? AND source='MANUAL'", Long.class, title,user);
+        assertEquals(2, mapper.duplicates(title, "MOVIE").size());
         TmdbImportService.ConfirmationRequired conflict = assertThrows(TmdbImportService.ConfirmationRequired.class,
                 () -> imports.importWork(user,"MOVIE",externalId,false));
+        assertEquals(1, conflict.getMatches().size());
         assertEquals(manual, ((Number) conflict.getMatches().get(0).get("id")).longValue());
         long external = imports.importWork(user,"MOVIE",externalId,true);
         assertNotEquals(manual, external);
@@ -134,6 +182,25 @@ public class TmdbImportIT {
         assertEquals(external, imports.importWork(user,"MOVIE",externalId,false));
         assertEquals(before+1,requests.get());
         assertEquals(title, mapper.get(external).get("title"));
+    }
+
+    @Test public void sameTitleWithDistinctExternalIdOpensDirectlyAndLocalRankingUsesMyHistory() {
+        db.update("INSERT INTO work(title,media_type,source,external_id,external_fetched_at,created_by) VALUES(?,'MOVIE','TMDB',?,UTC_TIMESTAMP(),?)",
+                title, externalId + 1, user);
+        long first = ((Number) mapper.externalWork("MOVIE", externalId + 1).get("id")).longValue();
+        long second = imports.importWork(user, "MOVIE", externalId, false);
+        assertNotEquals(first, second);
+        db.update("INSERT INTO work(title,media_type,created_by) VALUES(?,'MOVIE',?)", title + " 2", user);
+        long partial = db.queryForObject("SELECT id FROM work WHERE title=? AND created_by=?", Long.class, title + " 2", user);
+        db.update("INSERT INTO viewing_record(user_id,work_id,viewed_on) VALUES(?,?,CURRENT_DATE),(?,?,CURRENT_DATE)",
+                user, first, user, partial);
+        QueryFilter q = new QueryFilter();
+        q.setKeyword(title);
+        List<Map<String,Object>> ordered = mapper.list(user, q);
+        assertEquals(3, ordered.size());
+        assertEquals(first, ordered.get(0).get("id"));
+        assertEquals(second, ordered.get(1).get("id"));
+        assertEquals(partial, ordered.get(2).get("id"));
     }
 
     @Test public void defaultGenreSurvivesAdminDeletionBeforeFirstUnmappedImport() {

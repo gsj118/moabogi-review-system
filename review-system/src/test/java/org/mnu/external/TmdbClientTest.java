@@ -69,6 +69,21 @@ public class TmdbClientTest {
         assertEquals("INVALID_RESPONSE", failure(() -> client.getDetails(13, "TV")));
     }
 
+    @Test public void multiSearchExcludesPeopleAndKeepsMovieAndSeriesIdentityAndGenres() {
+        body.set("{\"results\":[{\"id\":12,\"media_type\":\"person\",\"name\":\"사람\"},"
+                + "{\"id\":12,\"media_type\":\"movie\",\"title\":\"동명\",\"genre_ids\":[18,18,28]},"
+                + "{\"id\":12,\"media_type\":\"tv\",\"name\":\"동명\",\"genre_ids\":[10759]},"
+                + "{\"id\":13,\"media_type\":\"tv\",\"name\":\"제외\",\"adult\":true}]}");
+        List<Map<String,Object>> works = client.search("동명", "", 1).getWorks();
+        assertEquals("/3/search/multi", requested.get().getPath());
+        assertEquals(2, works.size());
+        assertEquals("MOVIE", works.get(0).get("mediaType"));
+        assertEquals("TV", works.get(1).get("mediaType"));
+        assertEquals(works.get(0).get("externalId"), works.get(1).get("externalId"));
+        assertEquals(new LinkedHashSet<>(Arrays.asList(18L, 28L)), works.get(0).get("externalGenreIds"));
+        assertEquals(Collections.singleton(10759L), works.get(1).get("externalGenreIds"));
+    }
+
     @Test public void noTokenInvalidTypeAndInvalidPageMakeNoRequest() {
         assertEquals("NOT_CONFIGURED", failure(() -> new TmdbClient("").search("영화", "MOVIE", 1)));
         assertThrows(InputError.class, () -> client.search("영화", "BOOK", 1));

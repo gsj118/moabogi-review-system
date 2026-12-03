@@ -33,13 +33,14 @@ public class TmdbClient {
     public static class SearchPage {
         private final List<Map<String,Object>> works;
         private final int pages;
-        SearchPage(List<Map<String,Object>> works, int pages) { this.works = works; this.pages = pages; }
+        public SearchPage(List<Map<String,Object>> works, int pages) { this.works = works; this.pages = pages; }
         public List<Map<String,Object>> getWorks() { return works; }
         public int getPages() { return pages; }
     }
 
     public SearchPage search(String query, String mediaType, int page) {
-        String type = apiType(mediaType);
+        boolean multi = "".equals(mediaType);
+        String type = multi ? "multi" : apiType(mediaType);
         if (query == null || query.trim().isEmpty() || query.trim().length() > 200)
             throw new InputError("작품 제목을 1~200자로 입력하세요.");
         if (page < 1 || page > 500) throw new InputError("검색 페이지를 확인하세요.");
@@ -51,8 +52,21 @@ public class TmdbClient {
         List<Map<String,Object>> works = new ArrayList<>();
         for (JsonNode item : result.get("results")) {
             if (works.size() == 20) break;
-            Map<String,Object> row = metadata(item, mediaType);
-            if (row != null) works.add(row);
+            String itemType = mediaType;
+            if (multi) {
+                String kind = item.path("media_type").asText("");
+                if ("movie".equals(kind)) itemType = "MOVIE";
+                else if ("tv".equals(kind)) itemType = "TV";
+                else continue;
+            }
+            Map<String,Object> row = metadata(item, itemType);
+            if (row == null) continue;
+            Set<Long> genres = new LinkedHashSet<>();
+            for (JsonNode id : item.path("genre_ids")) {
+                if (id.isIntegralNumber() && id.canConvertToLong() && id.longValue() > 0) genres.add(id.longValue());
+            }
+            row.put("externalGenreIds", genres);
+            works.add(row);
         }
         return new SearchPage(works, Math.min(500, Math.max(page, result.path("total_pages").asInt(page))));
     }

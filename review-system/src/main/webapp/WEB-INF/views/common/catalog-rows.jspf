@@ -1,0 +1,49 @@
+<c:forEach items="${works}" var="w">
+  <c:set var="myWork" value="${myWorks[w.id]}"/>
+  <c:set var="useImport" value="${empty w.id || w.refreshRequired}"/>
+  <c:choose>
+    <c:when test="${not empty w.id}"><c:set var="rowKey" value="local-${w.id}"/></c:when>
+    <c:otherwise><c:set var="rowKey" value="tmdb-${w.mediaType}-${w.externalId}"/></c:otherwise>
+  </c:choose>
+  <c:if test="${not empty w.id}">
+    <c:url var="detailUrl" value="/works/${w.id}"/>
+    <c:url var="quickRecordUrl" value="/records/new"><c:param name="workId" value="${w.id}"/></c:url>
+  </c:if>
+  <article class="catalog-item work-card" data-work="${w.id}" data-media-type="${w.mediaType}" data-external-id="${w.externalId}"
+           data-refresh-required="${w.refreshRequired == true}" data-has-record="${myWork.recordCount > 0}" aria-labelledby="work-name-${rowKey}" aria-describedby="work-spec-${rowKey}">
+    <div class="catalog-result-main">
+      <c:if test="${not empty filter.keyword && not empty w.posterPath}">
+        <img class="catalog-poster" alt="" width="44" height="66" loading="lazy" referrerpolicy="no-referrer"
+             src="https://image.tmdb.org/t/p/w185<c:out value='${w.posterPath}'/>">
+      </c:if>
+      <div class="work-info catalog-info">
+        <h2 class="catalog-title" id="work-name-${rowKey}">
+          <c:choose>
+            <c:when test="${useImport}"><button type="submit" form="select-${rowKey}" name="intent" value="detail" aria-describedby="work-spec-${rowKey}"><c:out value="${w.title}"/></button></c:when>
+            <c:otherwise><a href="<c:out value='${detailUrl}'/>" aria-describedby="work-spec-${rowKey}"><c:out value="${w.title}"/></a></c:otherwise>
+          </c:choose>
+        </h2>
+        <p class="catalog-spec" id="work-spec-${rowKey}"><c:out value="${w.mediaType == 'TV' ? '드라마' : '영화'}"/> · <c:out value="${w.releaseYear}" default="연도 미상"/><c:if test="${not empty w.genreNames}"> · <c:out value="${w.genreNames}"/></c:if><c:if test="${not empty filter.keyword && w.source == 'MANUAL'}"> · 직접 등록</c:if></p>
+        <c:if test="${myWork.recordCount > 0 || not empty myWork.currentState}">
+          <a class="catalog-personal work-personal" href="<c:out value='${detailUrl}'/>" aria-describedby="work-name-${rowKey} work-spec-${rowKey}">
+            <c:out value="${stateLabels[myWork.currentState]}"/><c:if test="${not empty myWork.currentState && myWork.recordCount > 0}"> · </c:if><c:if test="${myWork.recordCount > 0}"><span class="catalog-count">내 감상 <c:out value="${myWork.recordCount}"/>건</span></c:if>
+          </a>
+        </c:if>
+      </div>
+    </div>
+    <c:choose>
+      <c:when test="${useImport}">
+        <form class="catalog-row-action" id="select-${rowKey}" method="post" action="<c:url value='/works/import-external'/>">
+          <%@ include file="csrf.jspf" %>
+          <input type="hidden" name="externalId" value="${w.externalId}">
+          <input type="hidden" name="mediaType" value="${w.mediaType}">
+          <input type="hidden" name="query" value="<c:out value='${filter.keyword}'/>">
+          <input type="hidden" name="searchType" value="<c:out value='${filter.mediaType}'/>">
+          <input type="hidden" name="genreId" value="${filter.genreId}">
+          <button class="catalog-quick" type="submit" name="intent" value="record" aria-describedby="work-name-${rowKey} work-spec-${rowKey}">감상 남기기</button>
+        </form>
+      </c:when>
+      <c:otherwise><a class="catalog-quick" href="<c:out value='${quickRecordUrl}'/>" aria-describedby="work-name-${rowKey} work-spec-${rowKey}">감상 남기기</a></c:otherwise>
+    </c:choose>
+  </article>
+</c:forEach>

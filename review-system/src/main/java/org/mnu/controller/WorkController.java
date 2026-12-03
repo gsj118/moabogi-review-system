@@ -4,7 +4,6 @@ import java.util.*;
 import javax.servlet.http.HttpServletResponse;
 import org.mnu.domain.*;
 import org.mnu.service.*;
-import org.mnu.external.TmdbClient;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,58 +16,36 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 public class WorkController {
-    private final TmdbClient tmdb;
     private final TmdbImportService imports;
-
-    @GetMapping("/works/search-external")
-    public String externalSearchPage(@RequestParam(defaultValue="") String query,
-            @RequestParam(defaultValue="MOVIE") String mediaType, @RequestParam(defaultValue="1") int page,
-            Model model, HttpServletResponse response) {
-        searchModel(model, query, mediaType);
-        if (!query.trim().isEmpty() && tmdb.isEnabled()) {
-            try {
-                TmdbClient.SearchPage result = tmdb.search(query, mediaType, page);
-                model.addAttribute("externalResults", result.getWorks());
-                model.addAttribute("externalPage", page);
-                model.addAttribute("externalPages", result.getPages());
-            } catch (InputError error) {
-                tmdbError(model, response, error);
-            }
-        }
-        return "search-external";
-    }
 
     @PostMapping("/works/import-external")
     public String importExternal(Authentication auth, @RequestParam long externalId, @RequestParam String mediaType,
             @RequestParam(defaultValue="") String query, @RequestParam(defaultValue="false") boolean confirmDuplicate,
-            Model model, HttpServletResponse response, RedirectAttributes flash) {
-        searchModel(model, query, mediaType);
+            @RequestParam(defaultValue="detail") String intent, @RequestParam(defaultValue="") String searchType,
+            @RequestParam(defaultValue="0") long genreId, Model model, HttpServletResponse response, RedirectAttributes flash) {
+        if (!"record".equals(intent) && !"detail".equals(intent)) throw new InputError("작품 선택 동작을 확인하세요.");
         try {
             long id = imports.importWork(Current.id(auth), mediaType, externalId, confirmDuplicate);
+            if ("record".equals(intent)) return "redirect:/records/new?workId=" + id;
             flash.addFlashAttribute("success", "선택한 TMDB 작품을 열었습니다.");
             return "redirect:/works/" + id;
         } catch (TmdbImportService.ConfirmationRequired choice) {
             model.addAttribute("externalMatches", choice.getMatches());
             model.addAttribute("externalCandidate", choice.getTitle());
-            model.addAttribute("externalId", externalId);
+            model.addAttribute("externalYear", choice.getReleaseYear());
             response.setStatus(choice.getStatus());
         } catch (InputError error) {
-            tmdbError(model, response, error);
+            model.addAttribute("message", error.getMessage());
+            response.setStatus(error.getStatus());
         }
-        return "search-external";
-    }
-
-    private void searchModel(Model model, String query, String mediaType) {
-        model.addAttribute("pageTitle", "TMDB 작품 검색");
-        model.addAttribute("externalSearchEnabled", tmdb.isEnabled());
-        model.addAttribute("query", query);
+        model.addAttribute("pageTitle", "작품 선택");
+        model.addAttribute("externalId", externalId);
         model.addAttribute("mediaType", mediaType);
-    }
-
-    private void tmdbError(Model model, HttpServletResponse response, InputError error) {
-        model.addAttribute("errorType", error instanceof TmdbClient.Failure ? ((TmdbClient.Failure) error).getKind() : "INPUT_ERROR");
-        model.addAttribute("message", error.getMessage());
-        response.setStatus(error.getStatus());
+        model.addAttribute("intent", intent);
+        model.addAttribute("query", query);
+        model.addAttribute("searchType", searchType);
+        model.addAttribute("genreId", genreId);
+        return "search-external";
     }
 
     /**
@@ -84,43 +61,10 @@ public class WorkController {
      * @param works 공용 작품·장르 서비스
      * @param records 회원 감상 기록·상태 서비스
      */
-    public WorkController(WorkService works, RecordService records, TmdbClient tmdb, TmdbImportService imports) {
+    public WorkController(WorkService works, RecordService records, TmdbImportService imports) {
         this.works = works;
         this.records = records;
-        this.tmdb = tmdb;
         this.imports = imports;
-    }
-    /**
-     * @brief 등록된 공용 작품과 인증 회원의 작품별 이력 요약을 조회하고 조건 오류를 표시합니다.
-     * @param auth 로그인 회원의 인증 정보
-     * @param q 작품 검색·정렬·페이지 조회 조건
-     * @param binding 폼 또는 조회 조건의 바인딩 결과
-     * @param model 화면에 전달할 모델
-     * @param response 오류 HTTP 상태를 설정할 응답
-     * @return works 뷰 이름
-     */
-    @GetMapping("/works")
-    public String list(Authentication auth, @ModelAttribute("filter") QueryFilter q, BindingResult binding,
-                       Model model, HttpServletResponse response) {
-        model.addAttribute("genres", works.genres());
-        model.addAttribute("listPath", "/works");
-        model.addAttribute("pageTitle", "작품 찾기");
-        model.addAttribute("externalSearchEnabled", tmdb.isEnabled());
-        try {
-            if (binding.hasErrors()) throw new InputError("검색 조건을 확인하세요.");
-            long userId = Current.id(auth);
-            List<Map<String, Object>> found = works.list(userId, q);
-            List<Long> ids = new ArrayList<>();
-            for (Map<String, Object> work : found) ids.add(((Number) work.get("id")).longValue());
-            model.addAttribute("works", found);
-            model.addAttribute("myWorks", records.workSummaries(userId, ids));
-            model.addAttribute("total", works.count(userId, q));
-        } catch (InputError error) {
-            model.addAttribute("queryError", true);
-            model.addAttribute("message", error.getMessage());
-            response.setStatus(error.getStatus());
-        }
-        return "works";
     }
     /**
      * @brief 전달된 검색 제목을 초안으로 삼아 공용 작품 직접 등록 폼을 만듭니다.

@@ -24,12 +24,29 @@
       <if test="userId > 0">AND ((<include refid="org.mnu.mapper.WorkMapper.expired"/>) OR NOT EXISTS (SELECT 1 FROM work_genre hw JOIN user_hidden_genre h ON h.genre_id=hw.genre_id WHERE h.user_id=#{userId} AND hw.work_id=w.id))</if>
     </where>
   </sql>
-  <select id="list" resultType="map">SELECT <include refid="fields"/> FROM work w <include refid="filter"/> ORDER BY w.created_at DESC,w.id DESC LIMIT #{q.size} OFFSET #{q.offset}</select>
+  <select id="list" resultType="map">
+    SELECT <include refid="fields"/> FROM work w <include refid="filter"/>
+    ORDER BY
+    <if test="q.keyword != ''">
+      (<include refid="visibleTitle"/> = #{q.keyword}) DESC,
+      EXISTS(SELECT 1 FROM viewing_record v WHERE v.user_id=#{userId} AND v.work_id=w.id) DESC,
+    </if>
+    w.created_at DESC,w.id DESC LIMIT #{q.size} OFFSET #{q.offset}
+  </select>
   <select id="count" resultType="long">SELECT COUNT(*) FROM work w <include refid="filter"/></select>
   <select id="get" resultType="map">SELECT <include refid="fields"/> FROM work w WHERE w.id=#{id}</select>
   <select id="genres" resultType="map">SELECT id,name FROM genre ORDER BY name,id</select>
   <select id="genreIds" resultType="long">SELECT wg.genre_id FROM work_genre wg JOIN work w ON w.id=wg.work_id WHERE w.id=#{id} AND NOT (<include refid="org.mnu.mapper.WorkMapper.expired"/>) ORDER BY wg.tmdb_position IS NULL,wg.tmdb_position,wg.genre_id</select>
-  <select id="duplicates" resultType="map">SELECT w.id,w.title,w.media_type AS mediaType,w.release_year AS releaseYear FROM work w WHERE w.title=#{title} AND w.media_type=#{mediaType} AND NOT (<include refid="org.mnu.mapper.WorkMapper.expired"/>) ORDER BY w.id LIMIT 20</select>
+  <sql id="sameTitleAndType">
+    SELECT w.id,w.title,w.media_type AS mediaType,w.release_year AS releaseYear FROM work w
+    WHERE w.title=#{title} AND w.media_type=#{mediaType}
+  </sql>
+  <select id="duplicates" resultType="map">
+    <include refid="sameTitleAndType"/> AND NOT (<include refid="org.mnu.mapper.WorkMapper.expired"/>) ORDER BY w.id LIMIT 20
+  </select>
+  <select id="manualImportMatches" resultType="map">
+    <include refid="sameTitleAndType"/> AND w.source='MANUAL' ORDER BY w.id LIMIT 20
+  </select>
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">INSERT INTO work(title,media_type,release_year,synopsis,source,external_id,created_by) VALUES(#{title},#{mediaType},#{releaseYear},#{synopsis},'MANUAL',NULL,#{createdBy})</insert>
   <update id="update">UPDATE work SET title=#{title},media_type=#{mediaType},release_year=#{releaseYear},synopsis=#{synopsis} WHERE id=#{id}</update>
   <delete id="delete">DELETE FROM work WHERE id=#{id}</delete>
@@ -45,6 +62,25 @@
   <select id="externalWork" resultType="map">
     SELECT <include refid="externalState"/>
     FROM work WHERE source='TMDB' AND media_type=#{mediaType} AND external_id=#{externalId}
+  </select>
+  <select id="searchIdentities" resultType="map">
+    SELECT <include refid="fields"/>,
+      CASE WHEN w.tmdb_genres_synced_at IS NULL THEN 1 ELSE 0 END AS genresPending,
+      CASE WHEN #{q.genreId}=0 OR EXISTS(SELECT 1 FROM work_genre wg
+        WHERE wg.work_id=w.id AND wg.genre_id=#{q.genreId}) THEN 1 ELSE 0 END AS genreMatches,
+      CASE WHEN <include refid="visibleTitle"/> LIKE CONCAT('%',#{q.term},'%') ESCAPE '=' THEN 1 ELSE 0 END AS titleMatches,
+      CASE WHEN EXISTS(SELECT 1 FROM work_genre wg JOIN user_hidden_genre h ON h.genre_id=wg.genre_id
+        WHERE wg.work_id=w.id AND h.user_id=#{userId}) THEN 1 ELSE 0 END AS hasHiddenGenre
+    FROM work w WHERE w.source='TMDB' AND (w.media_type,w.external_id) IN
+    <foreach collection="works" item="work" open="(" close=")" separator=",">(#{work.mediaType},#{work.externalId})</foreach>
+  </select>
+  <select id="searchGenreMappings" resultType="map">
+    SELECT g.id,g.name,m.media_type AS mediaType,m.external_genre_id AS externalId,
+      CASE WHEN h.user_id IS NULL THEN 0 ELSE 1 END AS hidden
+    FROM genre g
+    LEFT JOIN external_genre_map m ON m.genre_id=g.id AND m.source='TMDB'
+    LEFT JOIN user_hidden_genre h ON h.genre_id=g.id AND h.user_id=#{userId}
+    WHERE m.external_genre_id IS NOT NULL OR g.name='미분류'
   </select>
   <select id="lockExternalWork" resultType="map">
     SELECT <include refid="externalState"/> FROM work WHERE id=#{id} AND source='TMDB' FOR UPDATE
