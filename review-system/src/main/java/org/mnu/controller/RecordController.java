@@ -41,16 +41,36 @@ public class RecordController {
      */
     @GetMapping("/records") public String list(Authentication auth,@ModelAttribute("filter") QueryFilter q,BindingResult binding,Model model,HttpServletResponse response){model.addAttribute("genres",works.genres());model.addAttribute("listPath","/records");model.addAttribute("pageTitle","나의 감상 기록");try{if(binding.hasErrors())throw new InputError("조회 조건을 확인하세요.");model.addAttribute("records",records.list(Current.id(auth),q));model.addAttribute("total",records.count(Current.id(auth),q));}catch(InputError e){model.addAttribute("queryError",true);model.addAttribute("records",Collections.emptyList());model.addAttribute("total",0);model.addAttribute("message",e.getMessage());response.setStatus(e.getStatus());}return "records";}
     /**
-     * @brief PAST 또는 COMPLETE 동작의 새 감상 폼을 만들고 세션 작성 UUID를 발급합니다.
+     * @brief 새 작성은 UUID를 발급해 고유 주소로 이동하고, 같은 주소를 다시 열면 기존 UUID를 사용합니다.
      * @param auth 로그인 회원의 인증 정보
      * @param workId 감상할 공용 작품 식별자
      * @param action PAST 또는 COMPLETE 저장 동작
+     * @param draft 같은 작성 화면으로 복귀할 때 사용할 세션 발급 UUID
      * @param session 작성 토큰을 보관할 세션
      * @param model 화면에 전달할 모델
-     * @return record-form 뷰 이름
+     * @param redirect 새 작성 주소에 넣을 작품·저장 동작·UUID
+     * @return 작성 주소 리다이렉트 또는 record-form 뷰 이름
      * @throws InputError 저장 동작이 허용되지 않거나 작품을 찾을 수 없는 경우
      */
-    @GetMapping("/records/new") public String create(Authentication auth,@RequestParam long workId,@RequestParam(defaultValue="PAST") String action,HttpSession session,Model model){if(!"PAST".equals(action)&&!"COMPLETE".equals(action))throw new InputError("기록 저장 동작을 선택하세요.");RecordForm f=new RecordForm();f.setWorkId(workId);f.setViewedOn(records.today().toString());f.setAction(action);f.setToken(SessionTokens.issue(session));model.addAttribute("recordForm",f);return form(model,f,false,0,Current.id(auth));}
+    @GetMapping("/records/new")
+    public String create(Authentication auth, @RequestParam long workId, @RequestParam(defaultValue="PAST") String action,
+                         @RequestParam(required=false) String draft, HttpSession session, Model model, RedirectAttributes redirect) {
+        if (!"PAST".equals(action) && !"COMPLETE".equals(action)) throw new InputError("기록 저장 동작을 선택하세요.");
+        if (draft == null) {
+            redirect.addAttribute("workId", workId);
+            redirect.addAttribute("action", action);
+            redirect.addAttribute("draft", SessionTokens.issue(session));
+            return "redirect:/records/new";
+        }
+        SessionTokens.check(session, draft);
+        RecordForm recordForm = new RecordForm();
+        recordForm.setToken(draft);
+        recordForm.setWorkId(workId);
+        recordForm.setAction(action);
+        recordForm.setViewedOn(records.today().toString());
+        model.addAttribute("recordForm", recordForm);
+        return form(model, recordForm, false, 0, Current.id(auth));
+    }
     /**
      * @brief 작품·회원 전체이력 요약·편집 여부를 공통 감상 폼 모델에 채웁니다.
      * @param model 화면에 전달할 모델

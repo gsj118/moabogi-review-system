@@ -18,7 +18,9 @@ import org.mnu.service.*;
 import org.springframework.context.annotation.*;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockServletContext;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.*;
@@ -179,9 +181,28 @@ public class ReviewSystemIT {
         assertEquals("2026-10-13",context.get("lastViewedOn").toString());assertEquals("2026-10-12",context.get("latestRatingOn").toString());
         assertEquals(1,number(records.workSummary(other,a),"recordCount"));assertTrue(records.workSummaries(user,Collections.<Long>emptyList()).isEmpty());
         assertEquals(2,number(summary(stats.report(user,q)),"recordCount"));
-        for(String path:new String[]{"/works/"+a,"/records/new?workId="+a,"/records/"+half,"/records/"+half+"/edit"})
+        for(String path:new String[]{"/works/"+a,"/records/"+half,"/records/"+half+"/edit"})
             mvc.perform(get(path).with(user(accounts.loadUserByUsername("viewer_a")))).andExpect(status().isOk()).andExpect(model().attributeExists("historySummary"));
         invalid(()->records.submit(user,form(a,"2026-10-12","0","PAST")),400);
+    }
+    @Test public void reopeningTheSameDraftReusesItsTokenAndANewDraftHasItsOwnToken() throws Exception {
+        long workId = work("작성 화면 복귀", "MOVIE");
+        String start = "/records/new?workId=" + workId;
+        UserDetails owner = accounts.loadUserByUsername("viewer_a");
+        MockHttpSession session = new MockHttpSession();
+        String canonical = mvc.perform(get(start).session(session).with(user(owner)))
+            .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        RecordForm original = (RecordForm) mvc.perform(get(canonical).session(session).with(user(owner)))
+            .andExpect(status().isOk()).andExpect(model().attributeExists("historySummary"))
+            .andReturn().getModelAndView().getModel().get("recordForm");
+        String otherDraft = mvc.perform(get(start).session(session).with(user(owner)))
+            .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertNotEquals(canonical, otherDraft);
+        RecordForm restored = (RecordForm) mvc.perform(get(canonical).session(session).with(user(owner)))
+            .andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("recordForm");
+        assertEquals(original.getToken(), restored.getToken());
+        assertEquals(workId, restored.getWorkId());
+        assertEquals("PAST", restored.getAction());
     }
     @Test public void historyComparisonRecalculatesAfterBackfillDateRatingAndDeletion() {
         long a=work("이력 재계산","MOVIE");long first=save(a,"2026-10-10","4.0"),last=save(a,"2026-10-12","5.0");
