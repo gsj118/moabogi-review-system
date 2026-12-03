@@ -13,6 +13,7 @@ import org.mnu.config.RootConfig;
 import org.mnu.domain.InputError;
 import org.mnu.mapper.WorkMapper;
 import org.mnu.service.TmdbImportService;
+import org.mnu.service.WorkService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -123,6 +124,22 @@ public class TmdbImportIT {
         assertEquals(external, imports.importWork(user,"MOVIE",externalId,false));
         assertEquals(before+1,requests.get());
         assertEquals(title, mapper.get(external).get("title"));
+    }
+
+    @Test public void defaultGenreSurvivesAdminDeletionBeforeFirstUnmappedImport() {
+        Long defaultGenre = mapper.unclassifiedGenre();
+        assertNotNull(defaultGenre);
+        assertNull(mapper.externalWork("TV", externalId));
+
+        WorkService works = root.getBean(WorkService.class);
+        InputError denial = assertThrows(InputError.class, () -> works.deleteGenre(defaultGenre, true));
+        assertEquals(409, denial.getStatus());
+        assertTrue(denial.getMessage().contains("미분류"));
+        assertEquals(defaultGenre, mapper.unclassifiedGenre());
+
+        // The fixture maps only a movie genre. Both TV genres must use the surviving default.
+        long workId = imports.importWork(user, "TV", externalId, false);
+        assertEquals(Collections.singletonList(defaultGenre), mapper.genreIds(workId));
     }
 
     @Test public void genreFailureRollsBackWorkInsertion() {

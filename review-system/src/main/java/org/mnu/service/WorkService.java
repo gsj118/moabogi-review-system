@@ -170,7 +170,16 @@ public class WorkService {
      * @param administrator 인증 정보에서 판정한 관리자 여부
      * @throws InputError 권한이 없거나 작품이 참조하는 장르인 경우
      */
-    @Transactional public void deleteGenre(long id,boolean administrator) {admin(administrator);try {mapper.deleteGenre(id);}catch(DataIntegrityViolationException e){throw new InputError("작품에 연결된 장르는 삭제할 수 없습니다.",409);}}
+    @Transactional
+    public void deleteGenre(long id, boolean administrator) {
+        admin(administrator);
+        protectUnclassified(id);
+        try {
+            mapper.deleteGenre(id);
+        } catch (DataIntegrityViolationException error) {
+            throw new InputError("작품에 연결된 장르는 삭제할 수 없습니다.", 409);
+        }
+    }
 
     private void protectUnclassified(long id) {
         if (Objects.equals(mapper.unclassifiedGenre(), id))
