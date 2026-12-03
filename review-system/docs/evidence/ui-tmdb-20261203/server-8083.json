@@ -1,0 +1,9 @@
+{
+  "httpPort": 8083,
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "explodedExactFiles": 130,
+  "health": 200,
+  "dbPort": 33328,
+  "dbSchema": "review_system_test",
+  "liveTmdbEnabled": false
+}

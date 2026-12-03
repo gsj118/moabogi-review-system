@@ -7,12 +7,14 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 
-const base = 'http://localhost:8082';
+const port = process.env.MOA_TEST_PORT || '8082';
+assert.match(port, /^\d{1,5}$/);
+const base = 'http://localhost:' + port;
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const out = path.resolve(process.env.MOA_EVIDENCE_DIR);
 const fixture = readJson(path.join(out, 'fixture.json'));
 const {tools} = readJson(path.join(__dirname, 'environment.json'));
-const config = path.join(tools, 'config');
+const config = process.env.MOA_TEST_CONFIG_DIR || path.join(tools, 'config');
 const account = readJson(path.join(config, 'repov-browser-account.json'));
 const mysql = path.join(readJson(path.join(tools, 'database-tools.json')).mysql.path, 'bin/mysql.exe');
 

@@ -47,7 +47,7 @@ async function scenario({page, browser, check}) {
     await go(page, records);
     await page.locator('#ratingLevel').selectOption(level);
     await page.locator('#sort').selectOption('ratingLow');
-    await submit(page, page.locator('form.filters button[type=submit]'));
+    await submit(page, page.getByRole('form', {name:'조회 조건'}).getByRole('button', {name:'조회하기', exact:true}));
     const firstPage = await readIds();
     check(level + ' has 15 records on page 1', firstPage.length, 15);
     await submit(page, page.locator('.pagination a').filter({hasText:'다음'}));

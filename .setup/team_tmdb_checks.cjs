@@ -26,7 +26,7 @@ async function fallback({page, check}) {
   const record = Number(sql('INSERT INTO viewing_record(user_id,work_id,viewed_on,rating,review) VALUES (' + user +
     ',' + work + ",'2026-10-03',4.0," + literal(memo) + ');SELECT LAST_INSERT_ID()'));
   await go(page, '/records/' + record);
-  check('T02-08 expired provider title is hidden in history detail', await page.locator('.form-card h2').first().innerText(), '외부 작품 정보 갱신 필요');
+  check('T02-08 expired provider title is hidden in history detail', await page.locator('#record-work-title').innerText(), '외부 작품 정보 갱신 필요');
   check('T02-08 member review and rating survive expiry', [await page.locator('.current-review .review-text').innerText(),
     (await page.locator('.record-value').innerText()).includes('4.0')], [memo, true]);
   await go(page, '/stats?workId=' + work);
@@ -85,7 +85,7 @@ async function realImports({page, report, check}) {
     check(item.kind + ' detail links to the official work',
       await page.getByRole('link', {name:'TMDB 작품 원문',exact:true}).getAttribute('href'),
       'https://www.themoviedb.org/' + item.kind + '/' + item.id);
-    const poster = page.locator('.work-detail .tmdb-poster img');
+    const poster = page.locator('.work-journal .tmdb-poster img');
     check(item.kind + ' poster path matches the current official response',
       await poster.getAttribute('data-poster-path'), details.poster_path || '');
     if (details.poster_path) {
@@ -94,7 +94,7 @@ async function realImports({page, report, check}) {
         await poster.evaluate(img => img.complete && img.naturalWidth > 0 &&
           new URL(img.currentSrc).hostname === 'image.tmdb.org'), true);
     }
-    const meta = await page.locator('.work-detail p.muted').first().innerText();
+    const meta = await page.locator('.journal-caption p').first().innerText();
     check(item.kind + ' saved year and genres visible', [meta.includes(String(year)), ...names.map(n => meta.includes(n))], Array(1 + names.length).fill(true));
     const stored = sql('SELECT title,release_year,source,media_type,external_id FROM work WHERE id=' + localId).split('\t');
     check(item.kind + ' local metadata matches fresh TMDB response', stored, [expectedTitle,String(year),'TMDB',item.mediaType,String(item.id)]);
@@ -102,7 +102,7 @@ async function realImports({page, report, check}) {
       sql('SELECT g.name FROM work_genre wg JOIN genre g ON g.id=wg.genre_id WHERE wg.work_id=' + localId).split(/\r?\n/).filter(Boolean).sort(), names);
     check(item.kind + ' importing did not create a personal record', sql('SELECT COUNT(*) FROM viewing_record WHERE user_id=' + fixture.user_ids[0]), before);
     report.works.push({type:item.mediaType,externalId:item.id,localId,title:expectedTitle,year,genres:names});
-    await page.locator('.work-detail').screenshot({path:path.join(out, 'tmdb-live-' + item.kind + '.png')});
+    await page.locator('.work-journal').screenshot({path:path.join(out, 'tmdb-live-' + item.kind + '.png')});
   }
 }
 

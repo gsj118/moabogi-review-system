@@ -10,6 +10,10 @@
 
 MySQL 검증은 아래 `verify` 명령을 사용합니다. 브라우저 검증은 전용 시험 서버와 `MOA_EVIDENCE_DIR`를 지정하고 `.setup/repov_fixture.py seed`를 실행한 후 진행합니다. 프로젝트 루트에서 `node .setup/team_tmdb_checks.cjs`(토큰 없음) 또는 `node .setup/team_tmdb_checks.cjs --live`(실제 인증), `node .setup/review_comparison_checks.cjs`, `node .setup/team_filter_checks.cjs`를 실행합니다. 종료 후 같은 증거 폴더로 `.setup/repov_fixture.py cleanup`을 실행합니다. 사례별 실제 결과와 독립 검토는 [팀 시험 위키](http://114.70.92.70:3000/projects/e-team-2026/wiki/시험계획_결과)에 기록합니다.
 
+#91을 재현하려면 같은 시험 회원으로 과거 감상을 저장하고 브라우저에서 뒤로 간 다음 그대로 다시 저장합니다. 두 번째 저장은 첫 번째 감상 원문을 열고, 작품 상세의 이력은 한 건만 늘어야 합니다. 새 작성 화면을 열어 같은 날짜로 한 번 더 저장하면 별도의 감상으로 남습니다.
+
+자동 확인은 전용 Tomcat(8082)과 별도의 로컬 MySQL `review_system_test`에서 실행합니다. `MOA_REVIEW_RUNTIME`은 이 시험 인스턴스의 `test.properties`, `mysql-client.cnf`, 시험용 `review-login.json`과 `tomcat`이 있는 폴더입니다. `MOA_T05_WORK_ID`에 시험용 영화 ID, `MOA_EVIDENCE_DIR`에 결과 폴더를 지정한 뒤 프로젝트 루트에서 `node review-system/src/test/browser/t05-record-recovery.cjs`를 실행합니다. 팀 통합 브라우저 시험은 `MOA_TEST_CONFIG_DIR`와 `MOA_TEST_PORT`로 별도 인스턴스의 설정과 포트를 지정할 수 있습니다.
+
 ## 10월 인계 기록
 
 **2026-10-16 인계 기준선:** 기존 F01~F08·Repov 개선을 유지하고 조회 조건 개별 해제, 통계 작품 범위 보존, 뒤로가기 안내 복원, 긴 문자열 줄바꿈과 320px 날짜 표시를 보완했습니다. 현재 로컬 코드의 인계·재현 절차는 [team-handover.md](docs/team-handover.md)의 맨 위 절, 실제 실행 결과는 [verification.md](docs/verification.md)의 맨 위 절이 최신입니다. 아래에 나오는 기존 Redmine ZIP에는 이번 변경이 반영되지 않았습니다. 현재 서버 실행 여부는 실행 시 확인하세요.

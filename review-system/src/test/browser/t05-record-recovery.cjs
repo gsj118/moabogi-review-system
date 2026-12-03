@@ -12,7 +12,7 @@ const runtime = path.resolve(process.env.MOA_REVIEW_RUNTIME);
 const out = path.resolve(process.env.MOA_EVIDENCE_DIR);
 const base = 'http://localhost:8082';
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-const member = read(path.join(runtime, 'review-login.json')).member;
+const member = read(path.join(runtime, process.env.MOA_T05_ACCOUNT_FILE || 'review-login.json')).member;
 const {tools} = read('.setup/environment.json');
 const mysql = path.join(read(path.join(tools, 'database-tools.json')).mysql.path, 'bin/mysql.exe');
 const work = Number(process.env.MOA_T05_WORK_ID);

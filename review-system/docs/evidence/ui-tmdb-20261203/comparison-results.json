@@ -1,0 +1,252 @@
+{
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "checks": [
+    {
+      "label": "imported movie has no prior records for this fixture",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "label": "T09-05 actual UI submits match chronological database rows",
+      "actual": "4217:3.0,4218:NULL,4219:4.5",
+      "expected": "4217:3.0,4218:NULL,4219:4.5"
+    },
+    {
+      "label": "T09-05 previous review is B",
+      "actual": "다시 보니 침묵이 기억에 남았다.",
+      "expected": "다시 보니 침묵이 기억에 남았다."
+    },
+    {
+      "label": "T09-05 B link and date",
+      "actual": [
+        "/records/4218",
+        true
+      ],
+      "expected": [
+        "/records/4218",
+        true
+      ]
+    },
+    {
+      "label": "T09-05 rated source is A",
+      "actual": [
+        "/records/4217",
+        true
+      ],
+      "expected": [
+        "/records/4217",
+        true
+      ]
+    },
+    {
+      "label": "T09-05 C score difference",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "label": "current C and unrated B labels",
+      "actual": [
+        "이번에는 표정이 먼저 보였다.",
+        true
+      ],
+      "expected": [
+        "이번에는 표정이 먼저 보였다.",
+        true
+      ]
+    },
+    {
+      "label": "desktop reviews side by side",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "label": "mobile current before previous",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "label": "keyboard opens owned original 4218",
+      "actual": "다시 보니 침묵이 기억에 남았다.",
+      "expected": "다시 보니 침묵이 기억에 남았다."
+    },
+    {
+      "label": "keyboard opens owned original 4217",
+      "actual": "처음 보니 마지막 장면이 낯설었다.",
+      "expected": "처음 보니 마지막 장면이 낯설었다."
+    },
+    {
+      "label": "T09-01 records, distinct work, rewatched works, repeat events",
+      "actual": [
+        "3건",
+        "1개",
+        "1개",
+        "2회"
+      ],
+      "expected": [
+        "3건",
+        "1개",
+        "1개",
+        "2회"
+      ]
+    },
+    {
+      "label": "T09-01 two rated records out of three",
+      "actual": "66.7%",
+      "expected": "66.7%"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 0/0",
+      "actual": "—",
+      "expected": "—"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 0/4",
+      "actual": "0%",
+      "expected": "0%"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 4/4",
+      "actual": "100%",
+      "expected": "100%"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 1/4",
+      "actual": "25%",
+      "expected": "25%"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 2/4",
+      "actual": "50%",
+      "expected": "50%"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 2/3",
+      "actual": "66.7%",
+      "expected": "66.7%"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 3/4",
+      "actual": "75%",
+      "expected": "75%"
+    },
+    {
+      "label": "T09-01 displayed rated fraction 3/17",
+      "actual": "17.6%",
+      "expected": "17.6%"
+    },
+    {
+      "label": "T09-02 latest unrated B keeps in-period A as representative",
+      "actual": "/records/4217",
+      "expected": "/records/4217"
+    },
+    {
+      "label": "T09-02 only unrated B in period gives no rated source",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "label": "T09-05 date edit reselects both originals as A",
+      "actual": [
+        "/records/4217",
+        "/records/4217"
+      ],
+      "expected": [
+        "/records/4217",
+        "/records/4217"
+      ]
+    },
+    {
+      "label": "T09-05 deleting A leaves only B and no prior rating",
+      "actual": [
+        "/records/4218",
+        0,
+        true
+      ],
+      "expected": [
+        "/records/4218",
+        0,
+        true
+      ]
+    },
+    {
+      "label": "long previous review rendered as text",
+      "actual": [
+        true,
+        0,
+        true
+      ],
+      "expected": [
+        true,
+        0,
+        true
+      ]
+    },
+    {
+      "label": "T09-03 totals recalculate after delete",
+      "actual": [
+        [
+          "2건",
+          "1개",
+          "1개",
+          "1회"
+        ],
+        "50%",
+        "/records/4219"
+      ],
+      "expected": [
+        [
+          "2건",
+          "1개",
+          "1개",
+          "1회"
+        ],
+        "50%",
+        "/records/4219"
+      ]
+    },
+    {
+      "label": "T09-03 clearing last rating recalculates source and ratio",
+      "actual": [
+        0,
+        "0%"
+      ],
+      "expected": [
+        0,
+        "0%"
+      ]
+    },
+    {
+      "label": "same-day second viewing saves another row and reports the existing count",
+      "actual": [
+        true,
+        true,
+        2
+      ],
+      "expected": [
+        true,
+        true,
+        2
+      ]
+    },
+    {
+      "label": "other member cannot read previous review",
+      "actual": 404,
+      "expected": 404
+    },
+    {
+      "label": "no browser script errors",
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "passed": true,
+  "browser": "134.0.6998.36",
+  "fixture": "repov_62dcb662",
+  "workSource": "verified live import",
+  "records": {
+    "work": 2037,
+    "a": 4217,
+    "b": 4218,
+    "c": 4219
+  }
+}

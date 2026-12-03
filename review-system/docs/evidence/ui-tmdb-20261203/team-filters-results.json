@@ -1,0 +1,328 @@
+{
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "checks": [
+    {
+      "label": "owner sees test work initially",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "no hidden preference by default",
+      "actual": false,
+      "expected": false
+    },
+    {
+      "label": "hidden preference persisted",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "label": "a match on one of the work genres hides it for owner",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "label": "the same public work remains visible for another account",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "saved work detail remains readable",
+      "actual": "개인 설정 repov_f5ecd8f3 1796272259517",
+      "expected": "개인 설정 repov_f5ecd8f3 1796272259517"
+    },
+    {
+      "label": "hidden genres leave recorded viewing statistics unchanged",
+      "actual": [
+        "34건",
+        "1개",
+        "1개",
+        "33회"
+      ],
+      "expected": [
+        "34건",
+        "1개",
+        "1개",
+        "33회"
+      ]
+    },
+    {
+      "label": "clearing the hidden genre restores the same work",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "MAX has 15 records on page 1",
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "label": "MAX has one record on page 2",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "MAX and sort retained on page 2",
+      "actual": [
+        "MAX",
+        "ratingLow"
+      ],
+      "expected": [
+        "MAX",
+        "ratingLow"
+      ]
+    },
+    {
+      "label": "MAX exact record IDs across both pages match DB",
+      "actual": [
+        4193,
+        4192,
+        4191,
+        4190,
+        4189,
+        4188,
+        4187,
+        4186,
+        4185,
+        4184,
+        4183,
+        4182,
+        4181,
+        4180,
+        4179,
+        4178
+      ],
+      "expected": [
+        4193,
+        4192,
+        4191,
+        4190,
+        4189,
+        4188,
+        4187,
+        4186,
+        4185,
+        4184,
+        4183,
+        4182,
+        4181,
+        4180,
+        4179,
+        4178
+      ]
+    },
+    {
+      "label": "MAX retained on return to page 1",
+      "actual": [
+        4193,
+        4192,
+        4191,
+        4190,
+        4189,
+        4188,
+        4187,
+        4186,
+        4185,
+        4184,
+        4183,
+        4182,
+        4181,
+        4180,
+        4179
+      ],
+      "expected": [
+        4193,
+        4192,
+        4191,
+        4190,
+        4189,
+        4188,
+        4187,
+        4186,
+        4185,
+        4184,
+        4183,
+        4182,
+        4181,
+        4180,
+        4179
+      ]
+    },
+    {
+      "label": "MAX clearing the work scope keeps rating and sort",
+      "actual": [
+        null,
+        "MAX",
+        "ratingLow"
+      ],
+      "expected": [
+        null,
+        "MAX",
+        "ratingLow"
+      ]
+    },
+    {
+      "label": "MAX list-only filter leaves stats denominator unchanged",
+      "actual": [
+        "34건",
+        "1개",
+        "1개",
+        "33회"
+      ],
+      "expected": [
+        "34건",
+        "1개",
+        "1개",
+        "33회"
+      ]
+    },
+    {
+      "label": "MIN has 15 records on page 1",
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "label": "MIN has one record on page 2",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "MIN and sort retained on page 2",
+      "actual": [
+        "MIN",
+        "ratingLow"
+      ],
+      "expected": [
+        "MIN",
+        "ratingLow"
+      ]
+    },
+    {
+      "label": "MIN exact record IDs across both pages match DB",
+      "actual": [
+        4209,
+        4208,
+        4207,
+        4206,
+        4205,
+        4204,
+        4203,
+        4202,
+        4201,
+        4200,
+        4199,
+        4198,
+        4197,
+        4196,
+        4195,
+        4194
+      ],
+      "expected": [
+        4209,
+        4208,
+        4207,
+        4206,
+        4205,
+        4204,
+        4203,
+        4202,
+        4201,
+        4200,
+        4199,
+        4198,
+        4197,
+        4196,
+        4195,
+        4194
+      ]
+    },
+    {
+      "label": "MIN retained on return to page 1",
+      "actual": [
+        4209,
+        4208,
+        4207,
+        4206,
+        4205,
+        4204,
+        4203,
+        4202,
+        4201,
+        4200,
+        4199,
+        4198,
+        4197,
+        4196,
+        4195
+      ],
+      "expected": [
+        4209,
+        4208,
+        4207,
+        4206,
+        4205,
+        4204,
+        4203,
+        4202,
+        4201,
+        4200,
+        4199,
+        4198,
+        4197,
+        4196,
+        4195
+      ]
+    },
+    {
+      "label": "MIN clearing the work scope keeps rating and sort",
+      "actual": [
+        null,
+        "MIN",
+        "ratingLow"
+      ],
+      "expected": [
+        null,
+        "MIN",
+        "ratingLow"
+      ]
+    },
+    {
+      "label": "MIN list-only filter leaves stats denominator unchanged",
+      "actual": [
+        "34건",
+        "1개",
+        "1개",
+        "33회"
+      ],
+      "expected": [
+        "34건",
+        "1개",
+        "1개",
+        "33회"
+      ]
+    },
+    {
+      "label": "low-rating sort puts unrated records last",
+      "actual": [
+        4180,
+        4179,
+        4178,
+        4211
+      ],
+      "expected": [
+        4180,
+        4179,
+        4178,
+        4211
+      ]
+    },
+    {
+      "label": "no browser script errors",
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "passed": true,
+  "browser": "134.0.6998.36",
+  "fixture": "repov_f5ecd8f3"
+}

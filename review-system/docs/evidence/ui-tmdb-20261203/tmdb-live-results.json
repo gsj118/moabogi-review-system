@@ -1,0 +1,214 @@
+{
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "checks": [
+    {
+      "label": "movie official source is in search results 0",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "movie reuses stable ID 0",
+      "actual": 2037,
+      "expected": 2037
+    },
+    {
+      "label": "movie official source is in search results 1",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "movie reuses stable ID 1",
+      "actual": 2037,
+      "expected": 2037
+    },
+    {
+      "label": "movie saved title on detail",
+      "actual": "인셉션",
+      "expected": "인셉션"
+    },
+    {
+      "label": "movie detail links to the official work",
+      "actual": "https://www.themoviedb.org/movie/27205",
+      "expected": "https://www.themoviedb.org/movie/27205"
+    },
+    {
+      "label": "movie poster path matches the current official response",
+      "actual": "/atSxEGstxXRoSKDQFBgqQ5lpGSt.jpg",
+      "expected": "/atSxEGstxXRoSKDQFBgqQ5lpGSt.jpg"
+    },
+    {
+      "label": "movie official poster loads on the work detail",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "label": "movie saved year and genres visible",
+      "actual": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "expected": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "label": "movie local metadata matches fresh TMDB response",
+      "actual": [
+        "인셉션",
+        "2010",
+        "TMDB",
+        "MOVIE",
+        "27205"
+      ],
+      "expected": [
+        "인셉션",
+        "2010",
+        "TMDB",
+        "MOVIE",
+        "27205"
+      ]
+    },
+    {
+      "label": "movie mapped genre names match official genre IDs",
+      "actual": [
+        "SF",
+        "미분류",
+        "액션"
+      ],
+      "expected": [
+        "SF",
+        "미분류",
+        "액션"
+      ]
+    },
+    {
+      "label": "movie importing did not create a personal record",
+      "actual": "57",
+      "expected": "57"
+    },
+    {
+      "label": "tv official source is in search results 0",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "tv reuses stable ID 0",
+      "actual": 2038,
+      "expected": 2038
+    },
+    {
+      "label": "tv official source is in search results 1",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "tv reuses stable ID 1",
+      "actual": 2038,
+      "expected": 2038
+    },
+    {
+      "label": "tv saved title on detail",
+      "actual": "브레이킹 배드",
+      "expected": "브레이킹 배드"
+    },
+    {
+      "label": "tv detail links to the official work",
+      "actual": "https://www.themoviedb.org/tv/1396",
+      "expected": "https://www.themoviedb.org/tv/1396"
+    },
+    {
+      "label": "tv poster path matches the current official response",
+      "actual": "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
+      "expected": "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg"
+    },
+    {
+      "label": "tv official poster loads on the work detail",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "label": "tv saved year and genres visible",
+      "actual": [
+        true,
+        true,
+        true
+      ],
+      "expected": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "label": "tv local metadata matches fresh TMDB response",
+      "actual": [
+        "브레이킹 배드",
+        "2008",
+        "TMDB",
+        "TV",
+        "1396"
+      ],
+      "expected": [
+        "브레이킹 배드",
+        "2008",
+        "TMDB",
+        "TV",
+        "1396"
+      ]
+    },
+    {
+      "label": "tv mapped genre names match official genre IDs",
+      "actual": [
+        "드라마",
+        "미분류"
+      ],
+      "expected": [
+        "드라마",
+        "미분류"
+      ]
+    },
+    {
+      "label": "tv importing did not create a personal record",
+      "actual": "57",
+      "expected": "57"
+    },
+    {
+      "label": "no browser script errors",
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "passed": true,
+  "browser": "134.0.6998.36",
+  "fixture": "repov_62dcb662",
+  "works": [
+    {
+      "type": "MOVIE",
+      "externalId": 27205,
+      "localId": 2037,
+      "title": "인셉션",
+      "year": 2010,
+      "genres": [
+        "SF",
+        "미분류",
+        "액션"
+      ]
+    },
+    {
+      "type": "TV",
+      "externalId": 1396,
+      "localId": 2038,
+      "title": "브레이킹 배드",
+      "year": 2008,
+      "genres": [
+        "드라마",
+        "미분류"
+      ]
+    }
+  ]
+}

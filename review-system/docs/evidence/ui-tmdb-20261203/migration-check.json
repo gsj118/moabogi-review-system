@@ -1,0 +1,55 @@
+{
+  "dateKst": "2026-12-03",
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "isolation": "disposable schema in private MySQL 8.4 instance on port 33328",
+  "migration": "20261127_team_integration.sql",
+  "migrationSha256": "5ef23d2c02c4f92c1559c36a293721f5f3f479062f1730cb3af4462feb8b49b8",
+  "legacyTablesBefore": 7,
+  "tablesAfterEachApplication": 9,
+  "originalColumnValuesAndIdsIdenticalAfterFirst": true,
+  "originalColumnValuesAndIdsIdenticalAfterSecond": true,
+  "allNineTablesIdenticalAcrossFirstAndSecond": true,
+  "syntheticMemberId": 1101,
+  "workId": 2101,
+  "recordIds": [
+    4101,
+    4102
+  ],
+  "linkedSubmissionRows": 2,
+  "newWorkColumnsNull": true,
+  "defaultGenresAdded": 1,
+  "externalGenreMappings": 12,
+  "hiddenPreferences": 0,
+  "beforeRowsAndSha256": {
+    "app_user": {
+      "rows": 1,
+      "sha256": "7d1c86a48082565ada31a20078a181562b3a438bc5ce9de990fab86e97e2dec0"
+    },
+    "genre": {
+      "rows": 8,
+      "sha256": "ae09b4e8eb88c4f6af9c9b024608fe25a533d725ff5bb9cc6f33985eb00db7af"
+    },
+    "record_submission": {
+      "rows": 2,
+      "sha256": "50429d754010d3a91f450b8c1f645aa6aaa6b85a82052177385a60b61deae037"
+    },
+    "user_work_state": {
+      "rows": 1,
+      "sha256": "ab197eea4c4b47bf1c1d8a827948143d9e03a5d9cbb1ac1e67e7043d2501348a"
+    },
+    "viewing_record": {
+      "rows": 2,
+      "sha256": "f1d99560584648411cd5df4569c7919a1a9a69251816d87cb849abc69a81ca8a"
+    },
+    "work": {
+      "rows": 1,
+      "sha256": "cc8b7f0b8607240fba0e319f211c8fed9c0b7079cb2eefb96e4c02189cebd8f7"
+    },
+    "work_genre": {
+      "rows": 2,
+      "sha256": "e4ca935ae76adb3db38dad086001a0031568bf47570a776f135ada13c6b50690"
+    }
+  },
+  "passed": true,
+  "disposableSchemaRemoved": true
+}
