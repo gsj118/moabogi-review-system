@@ -21,8 +21,13 @@ async function saveRecord(page, workId, rating, action) {
   await page.goto('http://localhost:8082/records/new?workId='+workId+'&action='+action);
   await page.locator('#viewedOn').fill('2026-10-10'); await page.locator('#rating').selectOption(rating);
   await page.locator('#review').fill('<script>alert("unsafe")</script> 한글 감상 😀');
-  const payload={workId:String(workId),viewedOn:'2026-10-10',rating,review:'<script>alert("unsafe")</script> 한글 감상 😀',action,token:await page.locator('input[name=token]').inputValue(),_csrf:await csrf(page)};
-  await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+  const completion = page.locator('input[type=checkbox][name=action][value=COMPLETE]');
+  check('legacy GET ' + action + ' starts unchecked', await completion.count() === 1 && !(await completion.isChecked()));
+  if (action === 'COMPLETE') await completion.check();
+  const payload = await completion.evaluate(input => Object.fromEntries(new FormData(input.form)));
+  check('submitted completion field for ' + action,
+    action === 'COMPLETE' ? payload.action === 'COMPLETE' : !Object.hasOwn(payload, 'action'));
+  await Promise.all([page.waitForURL(/\/records\/\d+$/), page.getByRole('button',{name:'감상 저장',exact:true}).click()]);
   return {id:Number(page.url().split('/').pop()),payload};
 }
 (async()=>{
@@ -46,7 +51,7 @@ async function saveRecord(page, workId, rating, action) {
     await page.goto('http://localhost:8082/works/new');await page.locator('#title').fill('화면 검증 작품 '+suffix);await page.locator('#releaseYear').fill('2026');await page.getByLabel('드라마',{exact:true}).check();await page.getByLabel('SF',{exact:true}).check();
     await Promise.all([page.waitForURL(/\/works\/\d+$/),page.getByRole('button',{name:'작품 등록',exact:true}).click()]);const workId=Number(page.url().split('/').pop());check('manual work and multiple genres registered',workId>0);
     await page.locator('#status').selectOption('WATCHING');await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'상태 변경',exact:true}).click()]);
-    const first=await saveRecord(page,workId,'4.5','PAST');check('JSP review output is escaped',await page.locator('.review-text').innerText()==='<script>alert("unsafe")</script> 한글 감상 😀');
+    const first=await saveRecord(page,workId,'4.5','PAST');check('JSP review output is escaped',await page.locator('.current-review .review-text').innerText()==='<script>alert("unsafe")</script> 한글 감상 😀');
     const replay=await context.request.post('http://localhost:8082/records',{form:first.payload});check('replay returns original record',replay.status()===200&&replay.url().endsWith('/records/'+first.id));
     await page.goto('http://localhost:8082/works/'+workId);check('past record preserves current state',(await page.locator('p').filter({hasText:'나의 현재 상태'}).innerText()).includes('시청 중'));
     const second=await saveRecord(page,workId,'','COMPLETE');check('same work/date separate submissions are allowed',second.id!==first.id);
@@ -57,11 +62,14 @@ async function saveRecord(page, workId, rating, action) {
     const denied=await context.request.post('http://localhost:8082/works/'+workId+'/state',{form:{status:'DROPPED'}});check('CSRF rejects unauthenticated change token',denied.status()===403);
     const adminDenied=await context.request.get('http://localhost:8082/admin/works/'+workId+'/edit');check('creator receives no automatic admin privilege',adminDenied.status()===403);
     await page.goto('http://localhost:8082/records/new?workId='+workId);
+    check('completed work shows its status without a completion field',
+      await page.locator('[name=action]').count() === 0 &&
+      await page.getByText('이미 시청 완료로 표시한 작품입니다.', {exact:true}).isVisible());
     const serverToday=await page.locator('#viewedOn').getAttribute('max');
     const futureDate=new Date(Date.parse(serverToday+'T00:00:00Z')+86400000).toISOString().slice(0,10);
     for(let n=0;n<3;n++){
       await page.locator('#viewedOn').fill(futureDate);const start=Date.now();
-      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'감상 저장',exact:true}).click()]);
       await page.locator('.notice.error').waitFor();const visible=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(Date.now())))));
       report.input_error_render_ms.push(visible-start);check('future date error render '+(n+1)+' within 3 seconds',visible-start<=3000);
       check('error preserves viewing date input '+(n+1),await page.locator('#viewedOn').inputValue()===futureDate);
@@ -76,7 +84,7 @@ async function saveRecord(page, workId, rating, action) {
     await otherPage.goto('http://localhost:8082/admin/genres');check('administrator genre page renders',await otherPage.locator('#newGenre').count()===1);
     await otherPage.goto('http://localhost:8082/admin/works/'+workId+'/edit');check('administrator shared work editor renders',await otherPage.locator('#title').inputValue()==='화면 검증 작품 '+suffix);
     const blocked=await otherContext.request.post('http://localhost:8082/admin/works/'+workId+'/delete',{form:{_csrf:await csrf(otherPage)}});check('referenced work deletion is blocked',blocked.status()===409);
-    await page.goto('http://localhost:8082/records/'+first.id+'/edit');await page.locator('#rating').selectOption('3.0');await page.locator('#review').fill('수정한 감상평 😀');await Promise.all([page.waitForURL('http://localhost:8082/records/'+first.id),page.getByRole('button',{name:'수정 저장',exact:true}).click()]);check('record edit and UTF-8 persist',await page.locator('.review-text').innerText()==='수정한 감상평 😀');
+    await page.goto('http://localhost:8082/records/'+first.id+'/edit');await page.locator('#rating').selectOption('3.0');await page.locator('#review').fill('수정한 감상평 😀');await Promise.all([page.waitForURL('http://localhost:8082/records/'+first.id),page.getByRole('button',{name:'수정 저장',exact:true}).click()]);check('record edit and UTF-8 persist',await page.locator('.current-review .review-text').innerText()==='수정한 감상평 😀');
     await page.goto('http://localhost:8082/records/'+second.id+'/delete');check('delete confirmation is a read-only GET',Number(sql('SELECT COUNT(*) FROM viewing_record WHERE work_id='+workId))===2);await Promise.all([page.waitForURL('http://localhost:8082/records'),page.getByRole('button',{name:'이 기록 삭제',exact:true}).click()]);check('record deletion keeps shared work and state',Number(sql('SELECT COUNT(*) FROM work WHERE id='+workId))===1&&sql('SELECT status FROM user_work_state WHERE work_id='+workId)==='COMPLETED');
     await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'로그아웃',exact:true}).click()]);await page.goto('http://localhost:8082/records');check('logout blocks protected screens',page.url().includes('/login'));
     check('malicious content never executes',dialogs===0);
@@ -105,11 +113,11 @@ async function improvements(page,context,workId,firstId) {
   const draft=await fixtureContext.newPage();await draft.goto(base+'/records/'+fixture.conflict_record_id+'/edit');await q.goto(base+'/records/'+fixture.conflict_record_id+'/edit');await q.locator('#rating').selectOption('5.0');await Promise.all([q.waitForNavigation(),q.getByRole('button',{name:'수정 저장',exact:true}).click()]);await draft.locator('#review').fill('보존할 초안');const conflictResponse=await Promise.all([draft.waitForNavigation(),draft.getByRole('button',{name:'수정 저장',exact:true}).click()]);check('F03 actual409 preserves draft withoutsave',conflictResponse[0].status()===409&&await draft.locator('#review').inputValue()==='보존할 초안'&&await draft.getByRole('button',{name:'수정 저장',exact:true}).count()===0);await draft.screenshot({path:path.join(output,'after-conflict.png'),fullPage:true});await draft.close();
  } finally {await fixtureContext.close();}
  await page.goto(base+'/works?keyword='+encodeURIComponent('화면 검증 작품'));const card=page.locator('.work-card').filter({hasText:'화면 검증 작품'});check('search cards carry private counts/state',await card.locator('.work-personal').innerText().then(t=>t.includes('완료')&&t.includes('1건')));
- await Promise.all([page.waitForURL(/\/records\/new/),card.getByRole('link',{name:/감상 남기기/}).click()]);check('search direct entry uses COMPLETE and shows summary',await page.locator('input[name=action][value=COMPLETE]').isChecked()&&(await page.locator('.history-summary').innerText()).includes('1건'));
+ await Promise.all([page.waitForURL(/\/records\/new/),card.getByRole('link',{name:/감상 남기기/}).click()]);check('search direct entry shows completed work history',await page.locator('[name=action]').count()===0 && await page.getByText('이미 시청 완료로 표시한 작품입니다.',{exact:true}).isVisible() && (await page.locator('.history-summary').innerText()).includes('1건'));
  await page.getByRole('button',{name:'어제',exact:true}).click();const today=await page.locator('#viewedOn').getAttribute('max');check('yesterday shortcut uses server calendar',await page.locator('#viewedOn').inputValue()===new Date(Date.parse(today+'T12:00:00Z')-86400000).toISOString().slice(0,10));await page.getByRole('button',{name:'오늘',exact:true}).click();check('today shortcut uses server calendar',await page.locator('#viewedOn').inputValue()===today);
- await page.locator('input[name=action][value=PAST]').check();check('save effect explicitly keeps current state',(await page.locator('#save-effect').innerText()).includes('완료 유지'));
+ check('completed work can save another record',await page.getByRole('button',{name:'감상 저장',exact:true}).isEnabled());
  await page.locator('#review').fill('한글😀');check('counter matches server UTF16 limit',await page.locator('#review-count').innerText()==='4 / 4,000자');
- async function add(date,rating,review){await page.goto(base+'/records/new?workId='+workId+'&action=PAST');await page.locator('#viewedOn').fill(date);await page.locator('#rating').selectOption(rating);await page.locator('#review').fill(review);await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);return Number(page.url().split('/').pop());}
+ async function add(date,rating,review){await page.goto(base+'/records/new?workId='+workId+'&action=PAST');await page.locator('#viewedOn').fill(date);await page.locator('#rating').selectOption(rating);await page.locator('#review').fill(review);await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'감상 저장',exact:true}).click()]);return Number(page.url().split('/').pop());}
  const past=await add('2026-09-20','4.0','과거의 생각');await add('2026-10-12','','미평점도 독립적인 감상');const latest=await add('2026-10-13','4.5','이번에는 달라진 생각');
  check('saved record skips intermediate null for ratingchange',(await page.locator('.rating-change').innerText())==='이전보다 +1.5점');check('saved detail distinguishes event and fullhistory',(await page.locator('.history-summary').innerText()).includes('4건'));
  await page.screenshot({path:path.join(output,'after-record-detail.png'),fullPage:true});

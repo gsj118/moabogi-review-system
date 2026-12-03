@@ -1,0 +1,26 @@
+.journal-error .journal-shell {
+  width: calc(100% - 48px);
+  max-width: 1200px;
+}
+.journal-error .journal-bar {
+  min-height: 60px;
+  padding-inline: 0;
+  border-bottom: 1px solid var(--green);
+}
+.journal-error main {
+  max-width: 36rem;
+  margin-inline: auto;
+  padding-block: clamp(32px, 8.4vh, 68px);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.journal-error h1 {
+  margin: 0;
+  font: 600 var(--text-cover)/1.3 var(--font-reading);
+}
+.journal-error main p { margin: 12px 0 24px; color: var(--muted); font-size: var(--text-control); }
+.journal-error main .button { min-height: 48px; padding-inline: 20px; border-radius: 0; }
+@media (max-width: 760px) {
+  .journal-error .journal-shell { width: calc(100% - 36px); }
+  .journal-error .journal-bar { min-height: 48px; }
+}

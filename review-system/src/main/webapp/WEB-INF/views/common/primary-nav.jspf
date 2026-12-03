@@ -1,0 +1,10 @@
+<%@ page pageEncoding="UTF-8" %>
+<nav aria-label="주요 메뉴">
+  <a href="<c:url value='/'/>"><span aria-hidden="true">◈</span> <span>나의 감상 공간</span></a>
+  <a href="<c:url value='/works'/>"><span aria-hidden="true">▤</span> <span>작품 찾기</span></a>
+  <a href="<c:url value='/works/hidden-genres'/>"><span aria-hidden="true">◇</span> <span>장르 숨김 설정</span></a>
+  <a href="<c:url value='/records'/>"><span aria-hidden="true">▦</span> <span>감상 기록</span></a>
+  <a href="<c:url value='/states'/>"><span aria-hidden="true">◷</span> <span>현재 시청 상태</span></a>
+  <a href="<c:url value='/stats'/>"><span aria-hidden="true">▥</span> <span>통계와 취향</span></a>
+  <sec:authorize access="hasRole('ADMIN')"><a href="<c:url value='/admin/genres'/>"><span aria-hidden="true">⚙</span> <span>공용 장르 관리</span></a></sec:authorize>
+</nav>

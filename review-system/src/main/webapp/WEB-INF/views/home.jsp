@@ -1,6 +1,64 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<c:set var="journalPage" value="home" scope="request"/>
 <%@ include file="common/header.jspf" %>
-<section class="hero"><div><span class="eyebrow">한 편의 기록, 나만의 취향</span><h2>다시 떠올리고 싶은<br>장면이 있나요?</h2><p>감상한 작품과 그때의 생각을 모아보세요.<br>다시 본 작품도, 달라진 마음도 한곳에 남아요.</p><a class="button" href="<c:url value='/works'/>">오늘의 감상 남기기 ↗</a></div><div class="hero-art" aria-hidden="true"><div class="ticket"><span>MY WATCH LIST</span><strong>좋아하는<br>순간들을<br>차곡차곡.</strong><div>영화 · 드라마 · 나의 생각</div></div><div class="art-ring"></div></div></section>
-<div class="section-heading"><div><span class="eyebrow">THIS MONTH</span><h2>이번 달, 나의 감상</h2></div><span class="muted"><c:out value="${filter.from}"/> ~ <c:out value="${filter.to}"/></span></div><%@ include file="common/metrics.jspf" %>
-<div class="section-heading"><div><span class="eyebrow">RECENT MOMENTS</span><h2>최근에 남긴 기록</h2></div><a class="link" href="<c:url value='/records'/>">모든 기록 보기 →</a></div><section class="panel"><c:set var="records" value="${recent}"/><%@ include file="common/record-list.jspf" %></section>
-<div class="two-column section-gap"><section class="panel pad"><span class="eyebrow">BEFORE YOU WRITE</span><h2>감상 기록과 현재 상태는 달라요.</h2><p class="muted">지난 감상을 추가해도 현재 시청 상태가 바뀌지 않아요. 오늘의 완료 기록을 남길 때는 ‘완료하고 기록하기’를 선택해 주세요.</p><a class="link" href="<c:url value='/states'/>">현재 시청 상태 보기 →</a></section><section class="panel pad soft"><span class="eyebrow">FIND YOUR TASTE</span><h2>많이 본 장르, 높게 평가한 장르.</h2><p class="muted">감상 건수와 작품별 대표 평점을 따로 살펴보세요. 기록이 쌓이면 나의 취향을 더 잘 이해할 수 있어요.</p><a class="link" href="<c:url value='/stats'/>">나의 통계 살펴보기 →</a></section></div><%@ include file="common/footer.jspf" %>
+<div class="home-journal">
+  <h1><c:out value="${pageTitle}"/></h1>
+
+  <section class="home-recent" aria-labelledby="home-recent-heading">
+    <header class="home-section-header">
+      <h2 id="home-recent-heading">최근에 본 작품</h2>
+      <c:if test="${not empty recent}"><span>감상일순</span></c:if>
+    </header>
+    <c:choose>
+      <c:when test="${empty recent}">
+        <div class="home-empty">
+          <p>아직 남긴 감상이 없어요.</p>
+          <a class="home-first-action" href="<c:url value='/works'/>">첫 감상 남기기</a>
+        </div>
+      </c:when>
+      <c:otherwise>
+        <ol class="home-record-list">
+          <c:forEach var="r" items="${recent}">
+            <li>
+              <a class="home-record" href="<c:url value='/records/${r.id}'/>"
+                 aria-labelledby="home-title-${r.id} home-meta-${r.id} home-score-${r.id}" aria-describedby="home-excerpt-${r.id}">
+                <strong class="home-record-title" id="home-title-${r.id}"><c:out value="${r.title}"/></strong>
+                <c:choose>
+                  <c:when test="${r.rating != null}">
+                    <span class="home-record-score rating" id="home-score-${r.id}"><span aria-hidden="true">★</span><span class="sr-only">평점</span> <fmt:formatNumber value="${r.rating}" pattern="0.0"/></span>
+                  </c:when>
+                  <c:otherwise><span class="home-record-score muted" id="home-score-${r.id}">미평점</span></c:otherwise>
+                </c:choose>
+                <span class="home-record-meta" id="home-meta-${r.id}">
+                  <time class="home-record-date" datetime="<c:out value='${r.viewedOn}'/>"><c:out value="${r.viewedOn}"/></time>
+                  · <c:out value="${r.mediaType == 'TV' ? '드라마' : '영화'}"/>
+                  · <span class="home-record-order"><c:choose><c:when test="${r.viewingOrder == 1}">첫 기록</c:when><c:otherwise><c:out value="${r.viewingOrder}"/>번째 감상</c:otherwise></c:choose></span>
+                </span>
+                <span class="home-record-excerpt" id="home-excerpt-${r.id}"><c:choose><c:when test="${not empty r.reviewPreview}"><c:out value="${r.reviewPreview}"/></c:when><c:otherwise><span class="muted">남긴 감상평이 없습니다.</span></c:otherwise></c:choose></span>
+              </a>
+            </li>
+          </c:forEach>
+        </ol>
+        <a class="home-link home-all" href="<c:url value='/records'/>">전체 기록 보기 <span aria-hidden="true">→</span></a>
+      </c:otherwise>
+    </c:choose>
+  </section>
+
+  <section class="home-month" aria-labelledby="home-month-heading">
+    <header class="home-section-header">
+      <h2 id="home-month-heading">이번 달, 나의 감상</h2>
+      <span><time datetime="<c:out value='${filter.from}'/>"><c:out value="${filter.from}"/></time> ~ <time datetime="<c:out value='${filter.to}'/>"><c:out value="${filter.to}"/></time></span>
+    </header>
+    <%@ include file="common/metrics.jspf" %>
+  </section>
+  <nav class="home-links" aria-label="내 감상 더 보기">
+    <a class="home-link" href="<c:url value='/states'/>">현재 시청 상태 보기 <span aria-hidden="true">→</span></a>
+    <c:url var="monthlyStatsUrl" value="/stats">
+      <c:param name="from" value="${filter.from}"/>
+      <c:param name="to" value="${filter.to}"/>
+    </c:url>
+    <a class="home-link" href="<c:out value='${monthlyStatsUrl}'/>">이번 달 통계 보기 <span aria-hidden="true">→</span></a>
+  </nav>
+</div>
+<%@ include file="common/footer.jspf" %>

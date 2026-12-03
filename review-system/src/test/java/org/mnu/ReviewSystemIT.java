@@ -18,8 +18,11 @@ import org.mnu.service.*;
 import org.springframework.context.annotation.*;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockServletContext;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.*;
 
@@ -75,6 +78,35 @@ public class ReviewSystemIT {
         RecordForm f=form(a,"2026-10-10","3.0","PAST");records.update(user,id,f);assertEquals(0,new BigDecimal("3.0").compareTo((BigDecimal)genre(stats.report(user,october()),"드라마").get("averageRating")));
         records.delete(user,id);assertNull(genre(stats.report(user,october()),"드라마").get("averageRating"));assertEquals(1,number(summary(stats.report(user,october())),"rewatches"));
     }
+    @Test @SuppressWarnings("unchecked")
+    public void tasteRankingsIncludeOnlyClassifiedViewingAndRatingSamples() {
+        db.update("INSERT INTO genre(name) VALUES('모험'),('액션'),('판타지'),('미분류')");
+        List<Long> genres = db.queryForList(
+            "SELECT id FROM genre WHERE name IN ('모험','액션','판타지','SF')", Long.class);
+        long adventure = work("복수 장르 영화", "MOVIE", genres.toArray(new Long[0]));
+        save(adventure, "2026-10-01", "4.0");
+        save(adventure, "2026-10-13", "4.5");
+        save(work("평점 없는 드라마", "TV", drama), "2026-10-12", "");
+        long unknown = db.queryForObject("SELECT id FROM genre WHERE name='미분류'", Long.class);
+        save(work("장르 정보 없는 작품", "MOVIE", unknown), "2026-10-11", "5.0");
+
+        Map<String,Object> report = stats.report(user, october());
+        assertEquals(4, number(summary(report), "recordCount"));
+        assertEquals(3, number(summary(report), "workCount"));
+        List<Map<String,Object>> viewed = (List<Map<String,Object>>)report.get("viewedGenres");
+        List<Map<String,Object>> high = (List<Map<String,Object>>)report.get("highRatedGenres");
+        assertEquals(5, viewed.size());
+        assertEquals("드라마", viewed.get(4).get("name"));
+        assertEquals(4, high.size());
+        assertEquals(viewed.subList(0, 4), report.get("mostViewedGenres"));
+        assertEquals(high, report.get("topRatedGenres"));
+        for (Map<String,Object> row : high) {
+            assertTrue(genres.contains(number(row, "id")));
+            assertEquals(2, number(row, "recordCount"));
+            assertEquals(1, number(row, "sampleSize"));
+            assertEquals(0, new BigDecimal("4.5").compareTo((BigDecimal)row.get("averageRating")));
+        }
+    }
     @Test public void sameDaySeparateEventsAndDurableIdempotency(){
         long a=work("동일 날짜","MOVIE");RecordForm f=form(a,"2026-10-10","4.0","PAST");long id=records.submit(user,f).getId();assertTrue(records.submit(user,f).isDuplicate());save(a,"2026-10-10","4.0");assertEquals(2,records.count(user,new QueryFilter()));
         f.setReview("다른 요청");invalid(()->records.submit(user,f),409);f.setReview("");records.delete(user,id);invalid(()->records.submit(user,f),409);assertEquals(1,records.count(user,new QueryFilter()));
@@ -83,9 +115,38 @@ public class ReviewSystemIT {
         long a=work("동시 제출","MOVIE");RecordForm f=form(a,"2026-10-10","4.0","COMPLETE");ExecutorService executor=Executors.newFixedThreadPool(2);CountDownLatch go=new CountDownLatch(1);
         try{Callable<RecordService.SubmitResult> task=()->{go.await();return records.submit(user,f);};Future<RecordService.SubmitResult> x=executor.submit(task),y=executor.submit(task);go.countDown();RecordService.SubmitResult rx=x.get(15,TimeUnit.SECONDS),ry=y.get(15,TimeUnit.SECONDS);assertEquals(rx.getId(),ry.getId());assertNotEquals(rx.isDuplicate(),ry.isDuplicate());assertEquals(1,records.count(user,new QueryFilter()));}finally{executor.shutdownNow();}
     }
-    @Test public void compositeSaveActuallyRollsBackRecordStateAndToken(){
-        long a=work("롤백 검증","MOVIE");db.execute("ALTER TABLE user_work_state ADD CONSTRAINT integration_fail_state CHECK (status != 'COMPLETED')");
-        try{try{records.submit(user,form(a,"2026-10-10","4.0","COMPLETE"));fail("Expected injected database failure");}catch(DataAccessException expected){}assertEquals(0,records.count(user,new QueryFilter()));assertNull(records.state(user,a));assertEquals(Integer.valueOf(0),db.queryForObject("SELECT COUNT(*) FROM record_submission",Integer.class));}finally{db.execute("ALTER TABLE user_work_state DROP CHECK integration_fail_state");}
+    @Test public void multilineReviewUsesTheTextareaLengthLimit() {
+        long workId = work("개행이 있는 긴 감상", "MOVIE");
+        RecordForm draft = form(workId, "2026-10-10", "4.0", "PAST");
+        String prefix = String.join("", Collections.nCopies(3998, "가"));
+        draft.setReview(prefix + "\r\n끝");
+        long id = records.submit(user, draft).getId();
+        assertEquals(prefix + "\n끝", records.get(user, id).get("review"));
+        assertTrue(records.submit(user, draft).isDuplicate());
+        draft.setReview(prefix + "\r\n끝!");
+        invalid(() -> records.update(user, id, draft), 400);
+    }
+    @Test public void failedCompletionRollsBackNewAndEditedReviews(){
+        long workId = work("롤백 검증", "MOVIE");
+        db.execute("ALTER TABLE user_work_state ADD CONSTRAINT integration_fail_state CHECK (status != 'COMPLETED')");
+        try {
+            RecordForm draft = form(workId, "2026-10-10", "4.0", "COMPLETE");
+            assertThrows(DataAccessException.class, () -> records.submit(user, draft));
+            assertEquals(0, records.count(user, new QueryFilter()));
+            assertNull(records.state(user, workId));
+            assertEquals(Integer.valueOf(0), db.queryForObject("SELECT COUNT(*) FROM record_submission", Integer.class));
+
+            long id = save(workId, "2026-10-09", "");
+            records.state(user, workId, "WATCHING");
+            assertThrows(DataAccessException.class, () -> records.update(user, id, draft));
+            Map<String,Object> record = records.get(user, id);
+            assertEquals("2026-10-09", record.get("viewedOn").toString());
+            assertNull(record.get("rating"));
+            assertEquals(0, number(record, "version"));
+            assertEquals("WATCHING", records.state(user, workId));
+        } finally {
+            db.execute("ALTER TABLE user_work_state DROP CHECK integration_fail_state");
+        }
     }
     @Test public void threeActionsAndEditsKeepStateIndependent(){
         long a=work("세 동작","TV");records.state(user,a,"WATCHING");long past=save(a,"2026-09-20","");assertEquals("WATCHING",records.state(user,a));
@@ -118,7 +179,20 @@ public class ReviewSystemIT {
     }
     @Test public void periodIncludesBothBoundaryDates(){long a=work("경계일","MOVIE");save(a,"2026-09-30","");save(a,"2026-10-01","");save(a,"2026-10-13","");QueryFilter q=new QueryFilter();q.setFrom("2026-10-01");q.setTo("2026-10-13");assertEquals(2,records.count(user,q));q.setFrom("2026-10-14");invalid(()->records.count(user,q),400);}
     @Test public void backfillDateEditAndDeletionRecalculateRewatch(){long a=work("이력 재계산","MOVIE");long first=save(a,"2026-10-10","4.5");save(a,"2026-10-12","");assertEquals(1,number(summary(stats.report(user,october())),"rewatches"));long past=save(a,"2026-09-20","5.0");assertEquals(2,number(summary(stats.report(user,october())),"rewatches"));records.update(user,first,form(a,"2026-09-01","4.5","PAST"));assertEquals(1,number(summary(stats.report(user,october())),"recordCount"));assertNull(genre(stats.report(user,october()),"드라마").get("averageRating"));records.delete(user,past);assertEquals(1,number(summary(stats.report(user,october())),"rewatches"));}
-    @Test public void fixedOwnerWorkAndOptimisticEdit(){long a=work("고정 작품","MOVIE"),b=work("다른 작품","TV");long id=save(a,"2026-10-10","4.0");RecordForm f=form(b,"2026-10-11","3.0","PAST");records.update(user,id,f);assertEquals(a,number(records.get(user,id),"workId"));invalid(()->records.update(user,id,f),409);}
+    @Test public void completionFollowsTheOwnedRecordAndRequiresTheCurrentVersion() {
+        long workId = work("고정 작품", "MOVIE"), otherWork = work("다른 작품", "TV");
+        long id = save(workId, "2026-10-10", "4.0");
+        RecordForm draft = form(otherWork, "2026-10-11", "3.0", "COMPLETE");
+        invalid(() -> records.update(other, id, draft), 404);
+        assertNull(records.state(other, workId));
+        records.update(user, id, draft);
+        assertEquals(workId, number(records.get(user, id), "workId"));
+        assertEquals("COMPLETED", records.state(user, workId));
+        assertNull(records.state(user, otherWork));
+        records.state(user, workId, "DROPPED");
+        invalid(() -> records.update(user, id, draft), 409);
+        assertEquals("DROPPED", records.state(user, workId));
+    }
     @Test public void sqlInputsAreBoundAndSortIsAllowlisted(){long a=work("정상 제목","MOVIE");save(a,"2026-10-10","");QueryFilter q=new QueryFilter();q.setKeyword("' OR 1=1 --");assertEquals(0,records.count(user,q));q.setSort("id;DELETE FROM app_user");invalid(()->records.list(user,q),400);assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM app_user",Integer.class).intValue());}
     @Test public void signupValidationAndUserRole(){SignupForm f=new SignupForm();f.setUsername("new_user");f.setName("새 회원");f.setEmail("new@example.invalid");f.setPassword("abcdefgh");invalid(()->accounts.register(f),400);f.setPassword(UUID.randomUUID().toString()+"!9");long id=accounts.register(f);assertEquals("USER",db.queryForObject("SELECT role FROM app_user WHERE id=?",String.class,id));assertTrue(db.queryForObject("SELECT password_hash FROM app_user WHERE id=?",String.class,id).startsWith("$2a$"));invalid(()->accounts.register(f),400);f.setUsername("another_user");f.setEmail("bad-address");invalid(()->accounts.register(f),400);}
     @Test public void externalMovieAndTvIdsAreDistinctAndManualDuplicateIsConfirmed(){
@@ -179,9 +253,91 @@ public class ReviewSystemIT {
         assertEquals("2026-10-13",context.get("lastViewedOn").toString());assertEquals("2026-10-12",context.get("latestRatingOn").toString());
         assertEquals(1,number(records.workSummary(other,a),"recordCount"));assertTrue(records.workSummaries(user,Collections.<Long>emptyList()).isEmpty());
         assertEquals(2,number(summary(stats.report(user,q)),"recordCount"));
-        for(String path:new String[]{"/works/"+a,"/records/new?workId="+a,"/records/"+half,"/records/"+half+"/edit"})
+        for(String path:new String[]{"/works/"+a,"/records/"+half,"/records/"+half+"/edit"})
             mvc.perform(get(path).with(user(accounts.loadUserByUsername("viewer_a")))).andExpect(status().isOk()).andExpect(model().attributeExists("historySummary"));
         invalid(()->records.submit(user,form(a,"2026-10-12","0","PAST")),400);
+    }
+    @Test public void reopeningTheSameDraftReusesItsTokenAndANewDraftHasItsOwnToken() throws Exception {
+        long workId = work("작성 화면 복귀", "MOVIE");
+        String start = "/records/new?workId=" + workId;
+        UserDetails owner = accounts.loadUserByUsername("viewer_a");
+        MockHttpSession session = new MockHttpSession();
+        String canonical = mvc.perform(get(start).session(session).with(user(owner)))
+            .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        RecordForm original = (RecordForm) mvc.perform(get(canonical).session(session).with(user(owner)))
+            .andExpect(status().isOk()).andExpect(model().attributeExists("historySummary"))
+            .andReturn().getModelAndView().getModel().get("recordForm");
+        String otherDraft = mvc.perform(get(start).session(session).with(user(owner)))
+            .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertNotEquals(canonical, otherDraft);
+        RecordForm restored = (RecordForm) mvc.perform(get(canonical).session(session).with(user(owner)))
+            .andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("recordForm");
+        assertEquals(original.getToken(), restored.getToken());
+        assertEquals(workId, restored.getWorkId());
+        assertEquals("PAST", restored.getAction());
+    }
+    @Test public void completionRequiresPostOptInEvenForLegacyFormLinks() throws Exception {
+        long workId = work("감상 남기기", "MOVIE");
+        UserDetails owner = accounts.loadUserByUsername("viewer_a");
+        MockHttpSession session = new MockHttpSession();
+        records.state(user, workId, "WATCHING");
+        int expectedCount = 0;
+        for (String action : Arrays.asList(null, "PAST", "COMPLETE")) {
+            MockHttpServletRequestBuilder entry = get("/records/new").param("workId", Long.toString(workId));
+            if (action != null) entry.param("action", action);
+            String formUrl = mvc.perform(entry.session(session).with(user(owner)))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+            RecordForm form = (RecordForm) mvc.perform(get(formUrl).session(session).with(user(owner)))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("recordForm");
+            assertEquals("PAST", form.getAction());
+            if ("COMPLETE".equals(action)) {
+                RecordForm oldDraft = (RecordForm) mvc.perform(get("/records/new")
+                    .param("workId", Long.toString(workId)).param("draft", form.getToken()).param("action", action)
+                    .session(session).with(user(owner))).andExpect(status().isOk())
+                    .andReturn().getModelAndView().getModel().get("recordForm");
+                assertEquals("PAST", oldDraft.getAction());
+                assertEquals(form.getToken(), oldDraft.getToken());
+            }
+
+            MockHttpServletRequestBuilder save = post("/records").param("workId", Long.toString(workId))
+                .param("viewedOn", "2026-10-10").param("token", form.getToken());
+            if (action != null) save.param("action", action);
+            mvc.perform(save.session(session).with(user(owner)).with(csrf())).andExpect(status().is3xxRedirection());
+            assertEquals(++expectedCount, records.count(user, new QueryFilter()));
+            assertEquals("COMPLETE".equals(action) ? "COMPLETED" : "WATCHING", records.state(user, workId));
+        }
+    }
+    @Test public void editCompletionIsOptionalAndSurvivesAValidationError() throws Exception {
+        long workId = work("수정으로 완료 표시", "TV");
+        long id = save(workId, "2026-10-10", "");
+        UserDetails owner = accounts.loadUserByUsername("viewer_a");
+        String path = "/records/" + id;
+        records.state(user, workId, "WATCHING");
+
+        mvc.perform(post(path).param("viewedOn", "2026-10-11").param("version", "0")
+                .with(user(owner)).with(csrf()))
+            .andExpect(status().is3xxRedirection()).andExpect(flash().attribute("editedCompleted", false));
+        assertEquals("WATCHING", records.state(user, workId));
+
+        RecordForm rejected = (RecordForm) mvc.perform(post(path).param("viewedOn", "2026-10-14")
+                .param("version", "1").param("action", "COMPLETE").param("rating", "4.5").param("review", "다 본 감상")
+                .with(user(owner)).with(csrf()))
+            .andExpect(status().isBadRequest()).andExpect(view().name("record-form"))
+            .andReturn().getModelAndView().getModel().get("recordForm");
+        assertTrue(rejected.isCompletionRequested());
+        assertEquals("다 본 감상", rejected.getReview());
+        assertEquals("4.5", rejected.getRating());
+        assertEquals("2026-10-14", rejected.getViewedOn());
+        assertEquals("WATCHING", records.state(user, workId));
+        assertEquals(1, number(records.get(user, id), "version"));
+
+        mvc.perform(post(path).param("viewedOn", "2026-10-13").param("version", "1")
+                .param("action", "COMPLETE").param("rating", "4.5").param("review", "다 본 감상")
+                .with(user(owner)).with(csrf()))
+            .andExpect(status().is3xxRedirection()).andExpect(flash().attribute("editedCompleted", true));
+        assertEquals("COMPLETED", records.state(user, workId));
+        assertEquals("다 본 감상", records.get(user, id).get("review"));
+        assertEquals(1, records.count(user, new QueryFilter()));
     }
     @Test public void historyComparisonRecalculatesAfterBackfillDateRatingAndDeletion() {
         long a=work("이력 재계산","MOVIE");long first=save(a,"2026-10-10","4.0"),last=save(a,"2026-10-12","5.0");

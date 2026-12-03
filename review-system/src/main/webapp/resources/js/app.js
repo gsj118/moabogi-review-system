@@ -16,10 +16,19 @@ document.querySelectorAll('form[data-progress]').forEach(function(form) {
   });
 });
 var error = document.querySelector('.notice.error[tabindex]');
+var fieldError = document.querySelector('[data-error-for]');
+if (error && fieldError) {
+  var fieldLink = document.createElement('a');
+  fieldLink.className = 'link error-field-link';
+  fieldLink.href = '#' + fieldError.dataset.errorFor;
+  fieldLink.textContent = '오류 항목으로 이동';
+  error.appendChild(fieldLink);
+}
 if (error) error.focus();
 
 // Use the server's calendar date so shortcuts follow the same day as validation.
 document.querySelectorAll('[data-date-offset]').forEach(function(button) {
+  button.hidden = false;
   button.addEventListener('click', function() {
     var input = document.getElementById('viewedOn');
     if (!input || input.readOnly || !input.max) return;
@@ -32,20 +41,87 @@ document.querySelectorAll('[data-date-offset]').forEach(function(button) {
 });
 var reviewInput = document.getElementById('review');
 var reviewCount = document.getElementById('review-count');
+if (reviewInput && reviewInput.hasAttribute('data-start-compact')) {
+  // Keep the writing area open when focus moves from an empty note to Save.
+  reviewInput.addEventListener('focus', function() {
+    reviewInput.removeAttribute('data-start-compact');
+  }, {once: true});
+}
 if (reviewInput && reviewCount) {
   function countReview() { reviewCount.textContent = reviewInput.value.length.toLocaleString('ko-KR') + ' / 4,000자'; }
   reviewInput.addEventListener('input', countReview);
   countReview();
 }
-var saveEffect = document.querySelector('[data-save-effect]');
-if (saveEffect) {
-  function explainSave() {
-    var action = document.querySelector('input[name="action"]:checked');
-    saveEffect.textContent = '저장 후: 새 감상 1건 추가 · ' + (action && action.value === 'COMPLETE'
-      ? '현재 상태를 완료로 변경' : '현재 상태 ' + saveEffect.dataset.currentState + ' 유지');
+var workTitle = document.querySelector('[data-expandable-title]');
+if (workTitle) {
+  var titleToggle = document.createElement('button');
+  titleToggle.type = 'button';
+  titleToggle.className = 'title-disclosure';
+  titleToggle.hidden = true;
+  titleToggle.setAttribute('aria-controls', workTitle.id);
+  workTitle.after(titleToggle);
+  function showTitle(expanded) {
+    workTitle.classList.toggle('title-is-collapsed', !expanded);
+    titleToggle.setAttribute('aria-expanded', String(expanded));
+    titleToggle.textContent = expanded ? '작품명 접기' : '작품명 전체 보기';
   }
-  document.querySelectorAll('input[name="action"]').forEach(function(input) { input.addEventListener('change', explainSave); });
-  explainSave();
+  function measureTitle() {
+    var lineHeight = parseFloat(getComputedStyle(workTitle).lineHeight);
+    var needsToggle = window.matchMedia('(max-width: 760px)').matches &&
+      workTitle.scrollHeight > 2 * lineHeight + 1;
+    if (needsToggle && titleToggle.hidden) showTitle(false);
+    if (!needsToggle) workTitle.classList.remove('title-is-collapsed');
+    titleToggle.hidden = !needsToggle;
+  }
+  titleToggle.addEventListener('click', function() {
+    showTitle(titleToggle.getAttribute('aria-expanded') !== 'true');
+  });
+  measureTitle();
+  window.addEventListener('resize', measureTitle);
+}
+
+document.querySelectorAll('.compare-toggle').forEach(function(button) {
+  var comparison = button.closest('.review-comparison');
+  var previousBody = document.getElementById(button.getAttribute('aria-controls'));
+  function setComparison(opening) {
+    comparison.classList.toggle('is-comparing', opening);
+    button.setAttribute('aria-expanded', String(opening));
+    button.textContent = opening ? '비교 접기' : '두 감상 비교';
+    if (opening) {
+      previousBody.removeAttribute('aria-hidden');
+      comparison.prepend(button);
+    } else {
+      previousBody.setAttribute('aria-hidden', 'true');
+      comparison.append(button);
+    }
+    comparison.querySelectorAll('[data-record-edit]').forEach(function(link) {
+      var url = new URL(link.href);
+      if (opening) url.searchParams.set('view', 'compare');
+      else url.searchParams.delete('view');
+      link.href = url.pathname + url.search;
+    });
+  }
+  setComparison(button.getAttribute('aria-expanded') === 'true');
+  button.hidden = false;
+  button.addEventListener('click', function() {
+    var opening = button.getAttribute('aria-expanded') === 'false';
+    setComparison(opening);
+    var detailUrl = new URL(location.href);
+    if (opening) detailUrl.searchParams.set('view', 'compare');
+    else detailUrl.searchParams.delete('view');
+    history.replaceState(history.state, '', detailUrl);
+    button.focus({preventScroll: true});
+    if (opening) comparison.scrollIntoView({block: 'start'});
+    else button.scrollIntoView({block: 'nearest'});
+  });
+});
+
+if (location.hash === '#current-review' || location.hash === '#previous-review') {
+  var returnSection = document.getElementById(location.hash.slice(1)) || document.getElementById('current-review');
+  if (returnSection) {
+    returnSection.focus({preventScroll: true});
+    returnSection.scrollIntoView({block: 'start'});
+  }
 }
 
 // Announce only tables that actually overflow their own container.
@@ -78,4 +154,19 @@ window.addEventListener('pageshow', function(event) {
     // Keep permanent status text such as the chosen save effect.
     form.querySelectorAll('.submit-progress').forEach(function(message) { message.remove(); });
   });
+});
+
+document.querySelectorAll('.tmdb-poster img[data-poster-path]').forEach(function (poster) {
+  var path = poster.dataset.posterPath;
+  if (!/^\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path)) return;
+  var fallback = poster.previousElementSibling;
+  poster.addEventListener('load', function () {
+    poster.hidden = false;
+    fallback.hidden = true;
+  });
+  poster.addEventListener('error', function () {
+    poster.hidden = true;
+    fallback.hidden = false;
+  });
+  poster.src = 'https://image.tmdb.org/t/p/w185' + path;
 });

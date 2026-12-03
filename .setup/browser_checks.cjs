@@ -21,8 +21,13 @@ async function saveRecord(page, workId, rating, action) {
   await page.goto('http://localhost:8080/records/new?workId='+workId+'&action='+action);
   await page.locator('#viewedOn').fill('2026-10-10'); await page.locator('#rating').selectOption(rating);
   await page.locator('#review').fill('<script>alert("unsafe")</script> 한글 감상 😀');
-  const payload={workId:String(workId),viewedOn:'2026-10-10',rating,review:'<script>alert("unsafe")</script> 한글 감상 😀',action,token:await page.locator('input[name=token]').inputValue(),_csrf:await csrf(page)};
-  await Promise.all([page.waitForURL(/\/records\/\d+$/),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+  const completion = page.locator('input[type=checkbox][name=action][value=COMPLETE]');
+  check('legacy GET ' + action + ' starts unchecked', await completion.count() === 1 && !(await completion.isChecked()));
+  if (action === 'COMPLETE') await completion.check();
+  const payload = await completion.evaluate(input => Object.fromEntries(new FormData(input.form)));
+  check('submitted completion field for ' + action,
+    action === 'COMPLETE' ? payload.action === 'COMPLETE' : !Object.hasOwn(payload, 'action'));
+  await Promise.all([page.waitForURL(/\/records\/\d+$/), page.getByRole('button',{name:'감상 저장',exact:true}).click()]);
   return {id:Number(page.url().split('/').pop()),payload};
 }
 (async()=>{
@@ -57,11 +62,14 @@ async function saveRecord(page, workId, rating, action) {
     const denied=await context.request.post('http://localhost:8080/works/'+workId+'/state',{form:{status:'DROPPED'}});check('CSRF rejects unauthenticated change token',denied.status()===403);
     const adminDenied=await context.request.get('http://localhost:8080/admin/works/'+workId+'/edit');check('creator receives no automatic admin privilege',adminDenied.status()===403);
     await page.goto('http://localhost:8080/records/new?workId='+workId);
+    check('completed work shows its status without a completion field',
+      await page.locator('[name=action]').count() === 0 &&
+      await page.getByText('이미 시청 완료로 표시한 작품입니다.', {exact:true}).isVisible());
     const serverToday=await page.locator('#viewedOn').getAttribute('max');
     const futureDate=new Date(Date.parse(serverToday+'T00:00:00Z')+86400000).toISOString().slice(0,10);
     for(let n=0;n<3;n++){
       await page.locator('#viewedOn').fill(futureDate);const start=Date.now();
-      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'감상 기록 저장',exact:true}).click()]);
+      await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'감상 저장',exact:true}).click()]);
       await page.locator('.notice.error').waitFor();const visible=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(Date.now())))));
       report.input_error_render_ms.push(visible-start);check('future date error render '+(n+1)+' within 3 seconds',visible-start<=3000);
       check('error preserves viewing date input '+(n+1),await page.locator('#viewedOn').inputValue()===futureDate);

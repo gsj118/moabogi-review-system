@@ -1,0 +1,106 @@
+.stats-journal {
+  min-width: 0;
+  padding: 12px clamp(18px, 4vw, 36px) 30px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.stats-journal h1 {
+  margin: 0;
+  font: 600 var(--text-cover)/1.3 var(--font-reading);
+}
+.stats-journal h2 {
+  margin: 0;
+  font: 600 var(--text-item)/1.45 var(--font-reading);
+}
+.stats-scope, .stats-heading, .stats-rank-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.stats-scope { align-items: center; color: var(--muted); font-size: var(--text-meta); }
+.stats-heading { margin: 20px 0 0; align-items: center; border-bottom: 1px solid var(--green); }
+.stats-link {
+  display: inline-flex;
+  min-height: 44px;
+  gap: .3em;
+  align-items: center;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+.stats-journal .genre-name { font: 600 1.125rem/1.45 var(--font-reading); color: var(--ink); word-break: keep-all; }
+.stats-journal .genre-average, .stats-journal .genre-count { font-size: var(--text-control); line-height: 1.55; font-weight: 650; }
+.stats-journal .genre-average { color: var(--gold); }
+.stats-journal .genre-count { color: var(--ink); }
+.stats-journal .genre-sample, .stats-tie { color: var(--muted); font-size: var(--text-meta); line-height: 1.55; font-weight: 400; }
+.stats-frequency .chart-row .stats-tie { display: block; }
+.stats-rankings { margin-top: 22px; gap: 24px; }
+.stats-rankings > section, .stats-journal .two-column > section { min-width: 0; }
+.stats-rank-heading { padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.stats-rank-heading h3 { margin: 0; font: 600 1.125rem/1.5 var(--font-reading); }
+.stats-rank-heading > span, .stats-journal .genre-rating small { font-size: var(--text-meta); color: var(--muted); }
+.stats-rankings .chart-row { grid-template-columns: minmax(min(7em, 42%), 34%) minmax(1em, 1fr) auto; gap: 12px; margin: 12px 0; font-size: var(--text-meta); }
+.genre-ranking-more summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--green);
+  font-size: var(--text-control);
+}
+.genre-ranking-more:not([open]) .when-open, .genre-ranking-more[open] .when-closed { display: none; }
+.stats-rankings progress { height: 5px; }
+.stats-rankings .genre-rating { border-color: var(--line); padding: 8px 0; font-size: var(--text-meta); }
+.stats-journal .chart-note { margin: 12px 0 0; padding: 0; border: 0; font-size: var(--text-meta); line-height: 1.6; }
+.stats-section, .stats-journal .section-gap { margin: 32px 0 0; }
+.stats-section > h2, .stats-journal .panel > h2 { padding-bottom: 7px; border-bottom: 1px solid var(--green); margin-bottom: 12px; }
+.stats-journal .panel {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.stats-journal .metric-grid { gap: 0 18px; }
+.stats-journal .metric {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.stats-journal .metric strong { font-size: 1.625rem; }
+.stats-journal .metric > span { color: var(--ink); font-size: var(--text-meta); }
+.stats-journal .metric > p { color: var(--muted); font-size: var(--text-meta); }
+.stats-journal :is(.chart-row, .chart-row strong, .state-grid span, .state-grid small, .stats-basis p, .stats-basis li, .field label) { font-size: var(--text-meta); }
+.stats-journal .genre-rating { flex-wrap: wrap; }
+.stats-journal .stats-basis summary { cursor: pointer; color: var(--green); font-size: var(--text-control); }
+.stats-sources-table { min-width: 0; font-size: var(--text-meta); }
+.stats-sources-table th, .stats-sources-table td { padding: 6px; white-space: normal; }
+.stats-sources-table th { font-size: var(--text-meta); }
+.stats-sources-table thead { background: transparent; }
+.stats-sources-table a { display: inline-flex; align-items: center; min-height: 44px; }
+.stats-sources-table th:first-child, .stats-sources-table td:first-child { padding-left: 0; }
+.stats-sources-table a, .stats-journal .button { touch-action: manipulation; }
+.stats-journal :is(#stats-sources, #stats-filters):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.journal-stats .journal-menu-sheet .account { display: block; border-top: 0; border-bottom: 1px solid var(--line); padding: 7px 0; }
+@media (max-width: 600px) {
+  .stats-sources-table, .stats-sources-table tbody { display: block; width: 100%; }
+  .stats-sources-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .stats-sources-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .stats-sources-table td { display: block; padding: 0; border: 0; }
+  .stats-sources-table td:first-child, .stats-sources-table td:last-child { grid-column: 1 / -1; width: auto; }
+  .stats-sources-table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
+  .stats-sources-table td:last-child { text-align: end; }
+  .stats-journal .two-column { grid-template-columns: minmax(0, 1fr); }
+}

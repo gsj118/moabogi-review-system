@@ -1,0 +1,83 @@
+{
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "checks": [
+    {
+      "label": "offline explanation is visible",
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "label": "offline page has no external query form",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "label": "local fallback keeps title and medium",
+      "actual": [
+        "/works",
+        "로컬 & 직접 등록 repov_acd95a98",
+        "TV"
+      ],
+      "expected": [
+        "/works",
+        "로컬 & 직접 등록 repov_acd95a98",
+        "TV"
+      ]
+    },
+    {
+      "label": "manual fallback preserves title",
+      "actual": "로컬 & 직접 등록 repov_acd95a98",
+      "expected": "로컬 & 직접 등록 repov_acd95a98"
+    },
+    {
+      "label": "T02-08 expired provider title is hidden in history detail",
+      "actual": "외부 작품 정보 갱신 필요",
+      "expected": "외부 작품 정보 갱신 필요"
+    },
+    {
+      "label": "T02-08 member review and rating survive expiry",
+      "actual": [
+        "내가 직접 남긴 평점과 감상평",
+        true
+      ],
+      "expected": [
+        "내가 직접 남긴 평점과 감상평",
+        true
+      ]
+    },
+    {
+      "label": "T02-08 private activity count and rated source still present",
+      "actual": [
+        [
+          "1건",
+          "1개",
+          "0개",
+          "0회"
+        ],
+        "/records/4215"
+      ],
+      "expected": [
+        [
+          "1건",
+          "1개",
+          "0개",
+          "0회"
+        ],
+        "/records/4215"
+      ]
+    },
+    {
+      "label": "T02-08 expiry excludes source genre from its average",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "label": "no browser script errors",
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "passed": true,
+  "browser": "134.0.6998.36",
+  "fixture": "repov_acd95a98"
+}

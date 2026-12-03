@@ -1,2 +1,3 @@
 <%@ page pageEncoding="UTF-8" %>
-<footer class="footer"><span>모아보기 · 기억을 모아, 취향을 발견하다.</span><span>개인 감상 기록은 본인에게만 보여요.</span></footer></main></div></body></html>
+<c:if test="${empty journalPage}"><footer class="footer"><span>모아보기 · 기억을 모아, 취향을 발견하다.</span><span>개인 감상 기록은 본인에게만 보여요.</span></footer></c:if>
+</main></div></body></html>

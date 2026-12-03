@@ -1,0 +1,84 @@
+.journal-layout {
+  font: 400 var(--text-control)/1.6 var(--font-reading);
+  background: var(--paper);
+  color: var(--ink);
+}
+.journal-layout :is(h1, h2, h3) { letter-spacing: normal; }
+.journal-layout :where(button, input, select, textarea) { font-family: inherit; }
+.journal-layout .button, .journal-layout .link, .journal-layout .text-button,
+.journal-layout .field :is(input, select, textarea) { font-size: var(--text-control); }
+.journal-layout .button:not(.secondary, .danger-button):hover { background: var(--green-hover); }
+.journal-layout :is(small, .small-text, .notice, .field-error, .filter-chip, .pagination, .history-summary small) { font-size: var(--text-meta); }
+.journal-layout .button { white-space: normal; }
+.journal-layout .notice { overflow-wrap: anywhere; }
+.journal-layout .field :is(label, legend), .journal-layout .check { font-size: var(--text-control); }
+.journal-layout :is(.optional, .required, .pagination > span, .empty p, .input-help output) { font-size: var(--text-meta); }
+.journal-layout summary, .journal-layout .history-summary strong { font-size: var(--text-control); }
+.journal-shell {
+  max-width: 780px;
+  margin-inline: auto;
+}
+.journal-layout .journal-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 40px;
+}
+.journal-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 44px;
+  padding-inline: clamp(18px, 4vw, 32px);
+  position: relative;
+  z-index: 2;
+  font-size: var(--text-control);
+}
+.journal-bar > a,
+.journal-menu summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.journal-wordmark,
+.journal-back { margin-inline-end: auto; }
+.journal-wordmark {
+  font: 600 1.25rem/1.3 var(--font-cover);
+}
+.journal-back { color: var(--green); gap: 6px; }
+.journal-back span { font-size: 21px; }
+.journal-menu { position: relative; }
+.journal-menu summary {
+  color: var(--ink);
+  list-style: none;
+  font-size: inherit;
+  font-weight: normal;
+}
+.journal-menu summary::-webkit-details-marker { display: none; }
+.journal-menu[open] summary { text-decoration: underline; text-underline-offset: 4px; }
+.journal-menu-sheet {
+  position: absolute;
+  inset-inline-end: 0;
+  width: 185px;
+  background: white;
+  border: 1px solid var(--green);
+  padding: 6px 14px;
+}
+.journal-menu-sheet nav { display: grid; }
+.journal-menu-sheet a,
+.journal-menu-sheet button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-control);
+}
+.journal-menu-sheet a [aria-hidden] { display: none; }
+.journal-menu-sheet form { border-top: 1px solid var(--line); }
+.journal-layout :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #785820;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+.journal-main > .notice {
+  margin: 8px clamp(18px, 4vw, 32px);
+}

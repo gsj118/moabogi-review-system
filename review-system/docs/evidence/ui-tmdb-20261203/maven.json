@@ -1,0 +1,18 @@
+{
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "sourceTreeSha256": "0e029844e93ea2d6452b08b3f874e545f8052be9c98e7bbbeb47cb4d314cf8f6",
+  "suites": {
+    "unit": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}

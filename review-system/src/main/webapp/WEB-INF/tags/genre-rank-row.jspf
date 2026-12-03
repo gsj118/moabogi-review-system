@@ -1,0 +1,20 @@
+<c:set var="tied" value="${leaderCount > 1 && rank.index < leaderCount}"/>
+<c:choose>
+  <c:when test="${rated}">
+    <div class="genre-rating">
+      <div><strong class="genre-name"><c:out value="${genre.name}"/></strong>
+        <c:if test="${tied}"><span class="stats-tie">공동 1위</span></c:if>
+        <small><span class="genre-sample">평가 작품 <c:out value="${genre.sampleSize}"/>개</span><c:if test="${genre.sampleSize < 3}"> · 표본 적음</c:if></small>
+      </div>
+      <strong class="genre-average rating">평균 <fmt:formatNumber value="${genre.averageRating}" pattern="0.00"/>점</strong>
+    </div>
+  </c:when>
+  <c:otherwise>
+    <div class="chart-row">
+      <span><span class="genre-name"><c:out value="${genre.name}"/></span>
+        <c:if test="${tied}"><small class="stats-tie">공동 1위</small></c:if></span>
+      <progress max="${totalCount}" value="${genre.recordCount}" aria-label="<c:out value='${genre.name}'/> 감상 기록 건수"></progress>
+      <strong class="genre-count"><c:out value="${genre.recordCount}"/>건</strong>
+    </div>
+  </c:otherwise>
+</c:choose>

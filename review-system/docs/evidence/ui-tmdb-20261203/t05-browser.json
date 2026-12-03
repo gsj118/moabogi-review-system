@@ -1,0 +1,300 @@
+{
+  "warHash": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "checks": [
+    {
+      "name": "2024 드라마→전체 이력 3건→과거 감상 저장→상세",
+      "value": [
+        4216,
+        "감상일\n2026-11-25\n4번째 · 재감상\n이 감상의 평점\n★ 4.5\n이전 유효 평점과 같음\n이전 유효 평점 ★ 4.5\n2026-11-16 평점 기준 기록"
+      ]
+    },
+    {
+      "name": "수정 5.0과 삭제 취소 시 같은 원문",
+      "value": 4216
+    },
+    {
+      "name": "삭제 후 남은 원래 세 기록과 현재 상태",
+      "value": [
+        [
+          "/records/4001",
+          "/records/4002",
+          "/records/4003"
+        ],
+        "WATCHING"
+      ]
+    },
+    {
+      "name": "flow",
+      "value": "PASS"
+    },
+    {
+      "name": "기간 통계 대표값과 실제 원본 일치",
+      "value": [
+        "궤도 위의 정원\t2026-11-20\t★ 5.0\t원본 보기 →",
+        "/records/4004"
+      ]
+    },
+    {
+      "name": "statistics",
+      "value": "PASS"
+    },
+    {
+      "name": "긴 제목·날짜·조회·표 원본 1366",
+      "value": {
+        "title": {
+          "length": 200,
+          "full": true,
+          "width": 1366
+        },
+        "dates": [
+          "2026-11-09",
+          "2026-11-02"
+        ],
+        "dateControlWidth": 240.00000762939453,
+        "documentWidth": 1366,
+        "source": "/records/4002"
+      }
+    },
+    {
+      "name": "긴 제목·날짜·조회·표 원본 390",
+      "value": {
+        "title": {
+          "length": 200,
+          "full": true,
+          "width": 390
+        },
+        "dates": [
+          "2026-11-09",
+          "2026-11-02"
+        ],
+        "dateControlWidth": 171.1999969482422,
+        "documentWidth": 390,
+        "source": "/records/4002"
+      }
+    },
+    {
+      "name": "긴 제목·날짜·조회·표 원본 320",
+      "value": {
+        "title": {
+          "length": 200,
+          "full": true,
+          "width": 320
+        },
+        "dates": [
+          "2026-11-09",
+          "2026-11-02"
+        ],
+        "dateControlWidth": 136,
+        "documentWidth": 320,
+        "source": "/records/4002"
+      }
+    },
+    {
+      "name": "responsive",
+      "value": "PASS"
+    },
+    {
+      "name": "브라우저가 연결한 레이블과 저장 방식 이름",
+      "value": [
+        [
+          [
+            "viewedOn",
+            [
+              "감상일 필수"
+            ]
+          ],
+          [
+            "rating",
+            [
+              "평점 선택"
+            ]
+          ],
+          [
+            "review",
+            [
+              "감상평 선택"
+            ]
+          ]
+        ],
+        [
+          "완료하고 기록하기",
+          "과거 감상 추가"
+        ]
+      ]
+    },
+    {
+      "name": "Tab·Shift+Tab·Enter·Space 순서와 실제 포커스",
+      "value": [
+        {
+          "id": "skip-link",
+          "tag": "A",
+          "text": "본문으로 이동",
+          "outline": "solid 2.4px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "journal-back",
+          "tag": "A",
+          "text": "‹\n작품 상세",
+          "outline": "solid 2.4px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "",
+          "tag": "SUMMARY",
+          "text": "메뉴",
+          "outline": "solid 2.4px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "title-disclosure",
+          "tag": "BUTTON",
+          "text": "작품명 전체 보기",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "viewedOn",
+          "tag": "INPUT",
+          "text": "",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "date-shortcut",
+          "tag": "BUTTON",
+          "text": "오늘",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "date-shortcut",
+          "tag": "BUTTON",
+          "text": "어제",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "rating",
+          "tag": "SELECT",
+          "text": "미평점\n★ 0.5\n★ 1.0\n★ 1.5\n★ 2.0\n★ 2.5\n★",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "review",
+          "tag": "TEXTAREA",
+          "text": "",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "action",
+          "tag": "INPUT",
+          "text": "",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "button",
+          "tag": "BUTTON",
+          "text": "과거 감상 저장",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        },
+        {
+          "id": "entry-cancel",
+          "tag": "A",
+          "text": "취소",
+          "outline": "solid 1.6px",
+          "color": "rgb(120, 88, 32)",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "keyboard",
+      "value": "PASS"
+    },
+    {
+      "name": "200자 작품의 실제 기록 행·날짜·원문 이동 1366",
+      "value": {
+        "length": 200,
+        "lines": 7,
+        "minX": 355.20001220703125,
+        "maxX": 855.9249877929688,
+        "lastLineBaselineInside": true,
+        "viewport": 1366,
+        "page": 1366
+      }
+    },
+    {
+      "name": "200자 작품의 실제 기록 행·날짜·원문 이동 390",
+      "value": {
+        "length": 200,
+        "lines": 10,
+        "minX": 18,
+        "maxX": 352.3999938964844,
+        "lastLineBaselineInside": true,
+        "viewport": 390,
+        "page": 390
+      }
+    },
+    {
+      "name": "200자 작품의 실제 기록 행·날짜·원문 이동 320",
+      "value": {
+        "length": 200,
+        "lines": 12,
+        "minX": 18,
+        "maxX": 285.5249938964844,
+        "lastLineBaselineInside": true,
+        "viewport": 320,
+        "page": 320
+      }
+    },
+    {
+      "name": "longTable",
+      "value": "PASS"
+    },
+    {
+      "name": "이 실행에서 만든 감상 삭제",
+      "value": 4220
+    },
+    {
+      "name": "TMDB 진입·검색 입력 라벨·키보드 장르 설정·평점 필터 1366",
+      "value": "PASS"
+    },
+    {
+      "name": "TMDB 진입·검색 입력 라벨·키보드 장르 설정·평점 필터 390",
+      "value": "PASS"
+    },
+    {
+      "name": "TMDB 진입·검색 입력 라벨·키보드 장르 설정·평점 필터 320",
+      "value": "PASS"
+    },
+    {
+      "name": "integrationLayout",
+      "value": "PASS"
+    }
+  ],
+  "files": [
+    "T05-01-delete-preview.png",
+    "T05-02-title-320.png",
+    "T05-02-filter-320.png",
+    "T05-04-keyboard-focus.png",
+    "T05-02-dates-320.png",
+    "T05-02-long-row-320.png"
+  ],
+  "browser": "134.0.6998.36"
+}

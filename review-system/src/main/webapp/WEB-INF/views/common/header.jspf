@@ -3,8 +3,32 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
 <%@ taglib uri="http://www.springframework.org/security/tags" prefix="sec" %>
 <!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title><c:out value="${pageTitle}"/> · 모아보기</title><link rel="stylesheet" href="<c:url value='/resources/css/app.css'/>"><script defer src="<c:url value='/resources/js/app.js'/>"></script></head>
-<body><a class="skip-link" href="#content">본문으로 이동</a><div class="app-shell"><aside class="sidebar"><a class="brand" href="<c:url value='/'/>"><span class="brand-mark" aria-hidden="true">m.</span><span>모아보기<small>나의 감상 기록</small></span></a>
-<sec:authorize access="isAuthenticated()"><p class="nav-caption">MY JOURNAL</p><nav aria-label="주요 메뉴"><a href="<c:url value='/'/>">◈ <span>나의 감상 공간</span></a><a href="<c:url value='/works'/>">▤ <span>작품 찾기</span></a><a href="<c:url value='/records'/>">▦ <span>감상 기록</span></a><a href="<c:url value='/states'/>">◷ <span>현재 시청 상태</span></a><a href="<c:url value='/stats'/>">▥ <span>통계와 취향</span></a><sec:authorize access="hasRole('ADMIN')"><a href="<c:url value='/admin/genres'/>">⚙ <span>공용 장르 관리</span></a></sec:authorize></nav><div class="sidebar-note"><span class="eyebrow">YOUR OWN STORY</span><p>좋았던 순간도,<br>달라진 생각도.<br>기록하면 오래 남아요.</p></div><div class="account"><sec:authentication property="principal.displayName" var="memberName"/><span class="avatar" aria-hidden="true">나</span><div><strong><c:out value="${memberName}"/></strong><small>나만의 감상 공간</small></div><form action="<c:url value='/logout'/>" method="post"><%@ include file="csrf.jspf" %><button class="text-button" type="submit">로그아웃</button></form></div></sec:authorize>
+<title><c:out value="${pageTitle}"/> · 모아보기</title>
+<link rel="stylesheet" href="<c:url value='/resources/css/fonts.css'/>">
+<link rel="stylesheet" href="<c:url value='/resources/css/app.css'/>">
+<c:if test="${not empty journalPage}">
+  <link rel="stylesheet" href="<c:url value='/resources/css/journal.css'/>">
+  <c:choose>
+    <c:when test="${journalPage == 'login' || journalPage == 'signup'}"><link rel="stylesheet" href="<c:url value='/resources/css/journal-login.css'/>"></c:when>
+    <c:when test="${journalPage == 'home'}"><link rel="stylesheet" href="<c:url value='/resources/css/journal-home.css'/>"></c:when>
+    <c:when test="${journalPage == 'stats'}"><link rel="stylesheet" href="<c:url value='/resources/css/journal-stats.css'/>"></c:when>
+    <c:when test="${journalPage == 'records' || journalPage == 'states'}"><link rel="stylesheet" href="<c:url value='/resources/css/journal-lists.css'/>"></c:when>
+    <c:when test="${journalPage == 'catalog' || journalPage == 'catalog-form' || journalPage == 'catalog-external'}"><link rel="stylesheet" href="<c:url value='/resources/css/work-catalog.css'/>"></c:when>
+    <c:when test="${journalPage == 'work'}"><link rel="stylesheet" href="<c:url value='/resources/css/work-detail.css'/>"></c:when>
+    <c:when test="${journalPage == 'work-edit'}"><link rel="stylesheet" href="<c:url value='/resources/css/work-edit.css'/>"></c:when>
+    <c:when test="${journalPage == 'genres'}"><link rel="stylesheet" href="<c:url value='/resources/css/genres.css'/>"></c:when>
+    <c:when test="${journalPage == 'form'}"><link rel="stylesheet" href="<c:url value='/resources/css/record-form.css'/>"></c:when>
+    <c:when test="${journalPage == 'result'}"><link rel="stylesheet" href="<c:url value='/resources/css/record-result.css'/>"></c:when>
+    <c:when test="${journalPage == 'delete'}"><link rel="stylesheet" href="<c:url value='/resources/css/record-delete.css'/>"></c:when>
+  </c:choose>
+</c:if>
+<script defer src="<c:url value='/resources/js/app.js'/>"></script></head>
+<body<c:if test="${not empty journalPage}"> class="journal-layout journal-${journalPage}"</c:if>>
+<a class="skip-link" href="#content">본문으로 이동</a>
+<c:choose><c:when test="${not empty journalPage}"><%@ include file="journal-header.jspf" %></c:when>
+<c:otherwise>
+<div class="app-shell"><aside class="sidebar"><a class="brand" href="<c:url value='/'/>"><span class="brand-mark" aria-hidden="true">m.</span><span>모아보기<small>나의 감상 기록</small></span></a>
+<sec:authorize access="isAuthenticated()"><p class="nav-caption">MY JOURNAL</p><%@ include file="primary-nav.jspf" %><div class="sidebar-note"><span class="eyebrow">YOUR OWN STORY</span><p>좋았던 순간도,<br>달라진 생각도.<br>기록하면 오래 남아요.</p></div><div class="account"><sec:authentication property="principal.displayName" var="memberName"/><span class="avatar" aria-hidden="true">나</span><div><strong><c:out value="${memberName}"/></strong><small>나만의 감상 공간</small></div><form action="<c:url value='/logout'/>" method="post"><%@ include file="csrf.jspf" %><button class="text-button" type="submit">로그아웃</button></form></div></sec:authorize>
 <sec:authorize access="!isAuthenticated()"><div class="sidebar-note"><span class="eyebrow">KEEP THE MOMENT</span><p>한 편의 작품,<br>하나의 기억.<br>나만의 취향을 쌓아보세요.</p></div></sec:authorize></aside><main id="content" class="main"><header class="topbar"><span>영화 · 드라마 감상 저널</span><sec:authorize access="isAuthenticated()"><a class="button small" href="<c:url value='/works'/>">＋ 감상 남기기</a></sec:authorize></header><div class="page-heading"><span class="eyebrow">MOA WATCH JOURNAL</span><h1><c:out value="${pageTitle}"/></h1></div>
-<c:if test="${not empty success}"><div class="notice success" role="status"><c:out value="${success}"/></div></c:if><c:if test="${not empty message}"><div class="notice error" role="alert" tabindex="-1"><strong>입력 또는 요청을 확인해 주세요.</strong><p><c:out value="${message}"/></p></div></c:if>
+</c:otherwise></c:choose>
+<c:if test="${not empty success}"><div class="notice success" role="status"><c:out value="${success}"/></div></c:if><c:if test="${not empty message && not pageHandlesMessage}"><div class="notice error" role="alert" tabindex="-1"><strong>입력 또는 요청을 확인해 주세요.</strong><p><c:out value="${message}"/></p></div></c:if>

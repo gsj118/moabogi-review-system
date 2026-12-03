@@ -1,0 +1,162 @@
+{
+  "warSha256": "00b6fdcb7e64c8bcca84fdf50c9c9db4f6d93262cc4071b073e752dff7cfa58e",
+  "checks": [
+    {
+      "name": "역전된 기간 오류",
+      "actual": 400,
+      "expected": 400
+    },
+    {
+      "name": "오류 안내와 실제 조회 결과를 구분",
+      "actual": [
+        true,
+        0
+      ],
+      "expected": [
+        true,
+        0
+      ]
+    },
+    {
+      "name": "시작일만 정정한 조회 성공",
+      "actual": 200,
+      "expected": 200
+    },
+    {
+      "name": "기간 보정·작품 상세·Back 뒤 복합 조건 보존",
+      "actual": [
+        "밤의 도서관",
+        "2026-10-01",
+        "2026-11-01",
+        "oldest",
+        "2002",
+        true
+      ],
+      "expected": [
+        "밤의 도서관",
+        "2026-10-01",
+        "2026-11-01",
+        "oldest",
+        "2002",
+        true
+      ]
+    },
+    {
+      "name": "서로 다른 두 작성 폼은 독립",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "작성 화면 새로고침은 같은 작성 요청",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "빠른 두 번 클릭 후 POST와 DB 증가량",
+      "actual": [
+        1,
+        1
+      ],
+      "expected": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "브라우저 Back 후 같은 요청과 입력 복원",
+      "actual": [
+        true,
+        "2026-10-30",
+        "3.0",
+        "T05 시험 c710f5dc · 같은 날의 감상",
+        true,
+        true
+      ],
+      "expected": [
+        true,
+        "2026-10-30",
+        "3.0",
+        "T05 시험 c710f5dc · 같은 날의 감상",
+        true,
+        true
+      ]
+    },
+    {
+      "name": "Back 후 재저장은 같은 원본과 DB 한 건",
+      "actual": [
+        true,
+        1
+      ],
+      "expected": [
+        true,
+        1
+      ]
+    },
+    {
+      "name": "다시 저장했을 때 기존 기록 안내",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "의도적으로 따로 작성한 동일 감상은 두 건",
+      "actual": [
+        true,
+        2
+      ],
+      "expected": [
+        true,
+        2
+      ]
+    },
+    {
+      "name": "같은 날 별개 감상 안내",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "첫 편집 저장",
+      "actual": 200,
+      "expected": 200
+    },
+    {
+      "name": "이전 버전 수정 응답",
+      "actual": 409,
+      "expected": 409
+    },
+    {
+      "name": "충돌 화면에서 초안과 최신 원문 대조",
+      "actual": [
+        "T05 시험 c710f5dc · 충돌한 창의 초안",
+        "2.0",
+        "T05 시험 c710f5dc · 먼저 저장한 수정"
+      ],
+      "expected": [
+        "T05 시험 c710f5dc · 충돌한 창의 초안",
+        "2.0",
+        "T05 시험 c710f5dc · 먼저 저장한 수정"
+      ]
+    },
+    {
+      "name": "새 편집 창에서 최신 저장값 확인",
+      "actual": [
+        "T05 시험 c710f5dc · 먼저 저장한 수정",
+        "3.0"
+      ],
+      "expected": [
+        "T05 시험 c710f5dc · 먼저 저장한 수정",
+        "3.0"
+      ]
+    },
+    {
+      "name": "해당 회원·작품의 시험 전 DB 건수 복원",
+      "actual": 0,
+      "expected": 0
+    }
+  ],
+  "cleanup": [
+    4213,
+    4214
+  ],
+  "browser": "134.0.6998.36",
+  "passed": true
+}
