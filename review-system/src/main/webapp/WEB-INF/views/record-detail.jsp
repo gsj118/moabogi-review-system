@@ -50,17 +50,23 @@
         <h2 id="current-review-title">이번 감상</h2>
         <a class="source-link" href="<c:url value='/records/${record.id}/edit'/>">기록 수정</a>
       </div>
-      <p class="review-text"><c:choose><c:when test="${not empty record.review}"><c:out value="${record.review}"/></c:when><c:otherwise><span class="muted">남긴 감상평이 없습니다.</span></c:otherwise></c:choose></p>
+      <p class="review-text"><c:choose><c:when test="${not empty fn:trim(record.review)}"><c:out value="${record.review}"/></c:when><c:otherwise><span class="muted">남긴 감상평이 없습니다.</span></c:otherwise></c:choose></p>
     </section>
     <c:if test="${not empty previousViewing.id && not empty previousViewing.viewedOn}">
+      <c:set var="hasPreviousReview" value="${not empty fn:trim(previousViewing.review)}"/>
       <section class="previous-review" aria-labelledby="previous-review-title">
-        <h2 id="previous-review-title">지난 감상</h2>
-        <p class="previous-meta">
-          <a class="source-link" href="<c:url value='/records/${previousViewing.id}'/>"><c:out value="${previousViewing.viewedOn}"/><span class="sr-only"> 지난 감상 원본</span></a>
-          · <c:choose><c:when test="${previousViewing.rating != null}"><span class="rating">★ <fmt:formatNumber value="${previousViewing.rating}" pattern="0.0"/></span></c:when><c:otherwise>미평점</c:otherwise></c:choose>
-        </p>
-        <p class="review-text"><c:choose><c:when test="${not empty previousViewing.review}"><c:out value="${previousViewing.review}"/></c:when><c:otherwise><span class="muted">남긴 감상평이 없습니다.</span></c:otherwise></c:choose></p>
+        <div class="note-heading">
+          <h2 id="previous-review-title">지난 감상</h2>
+          <p class="previous-meta">
+            <a class="source-link" href="<c:url value='/records/${previousViewing.id}'/>"><c:out value="${previousViewing.viewedOn}"/><span class="sr-only"> 지난 감상 원본</span></a>
+            · <c:choose><c:when test="${previousViewing.rating != null}"><span class="rating">★ <fmt:formatNumber value="${previousViewing.rating}" pattern="0.0"/></span></c:when><c:otherwise>미평점</c:otherwise></c:choose>
+          </p>
+        </div>
+        <p class="review-text" id="previous-review-body"><c:choose><c:when test="${hasPreviousReview}"><c:out value="${previousViewing.review}"/></c:when><c:otherwise><span class="muted">남긴 감상평이 없습니다.</span></c:otherwise></c:choose></p>
       </section>
+      <c:if test="${hasPreviousReview}">
+        <button type="button" class="compare-toggle" aria-controls="previous-review-body" aria-expanded="false" hidden>두 감상 비교</button>
+      </c:if>
     </c:if>
   </div>
 

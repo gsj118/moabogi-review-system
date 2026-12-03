@@ -124,8 +124,10 @@ public class RecordService {
             if(rating.compareTo(new BigDecimal("0.5"))<0 || rating.compareTo(new BigDecimal("5.0"))>0 || rating.remainder(new BigDecimal("0.5")).compareTo(BigDecimal.ZERO)!=0)throw new InputError("평점은 0.5~5.0의 0.5 간격으로 입력하세요.");
             rating=rating.setScale(1);
         }
-        if(form.getReview().length()>4000)throw new InputError("감상평은 4,000자 이내로 입력하세요.");
-        Map<String,Object> row=new HashMap<String,Object>();row.put("viewedOn",date);row.put("rating",rating);row.put("review",form.getReview());return row;
+        // A textarea counts each line break once, while HTML forms send it as CRLF.
+        String review = form.getReview().replace("\r\n", "\n").replace('\r', '\n');
+        if (review.length() > 4000) throw new InputError("감상평은 4,000자 이내로 입력하세요.");
+        Map<String,Object> row=new HashMap<String,Object>();row.put("viewedOn",date);row.put("rating",rating);row.put("review",review);return row;
     }
     /**
      * @brief 동일 UUID로 전송된 요청 내용의 일치 여부를 비교할 SHA-256 해시를 만듭니다.
@@ -135,6 +137,7 @@ public class RecordService {
      * @throws IllegalStateException 해시 계산을 수행할 수 없는 경우
      */
     private String hash(Map<String,Object> row,RecordForm f) {
+        // Keep the original submitted text in the fingerprint for previously saved requests.
         String canonical=f.getWorkId()+"\n"+row.get("viewedOn")+"\n"+row.get("rating")+"\n"+f.getAction()+"\n"+f.getReview();
         try {byte[] bytes=MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format("%02x",b&255));return out.toString();}catch(Exception e){throw new IllegalStateException("요청 검증을 수행할 수 없습니다.");}
     }

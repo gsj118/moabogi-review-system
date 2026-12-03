@@ -73,8 +73,40 @@
   text-decoration: underline;
   text-underline-offset: .23em;
 }
-.record-sheet .review-comparison { gap: 0; }
+.record-sheet .review-comparison {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  scroll-margin-block-start: 16px;
+}
 .record-sheet .review-comparison > section { padding: 20px 0 22px; }
+.record-sheet .previous-review { border-top: 1px solid var(--line); }
+.record-sheet .previous-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .35em;
+}
+.record-sheet .review-text[aria-hidden="true"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.record-sheet .compare-toggle {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0 0 14px;
+  padding: 6px 14px;
+  min-height: 44px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--green);
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+.record-sheet .compare-toggle:hover { background: var(--soft); }
+.record-sheet .review-comparison.is-comparing .compare-toggle { margin: 16px 0 0; }
 .record-sheet h2 {
   margin: 0;
   font: 650 var(--text-item)/1.45 var(--font-reading);
@@ -96,7 +128,6 @@
   white-space: pre-wrap;
   font: 400 var(--text-body)/1.65 var(--font-reading);
 }
-.record-sheet .previous-review .review-text { margin-top: 2px; }
 .record-sheet .previous-review h2 { color: var(--muted); }
 .record-sheet .result-history {
   margin: 0;
@@ -127,19 +158,22 @@
   font-variant-numeric: tabular-nums;
 }
 .record-sheet .entry-imprint a { color: var(--muted); }
-@media (min-width: 761px) {
-  .record-sheet .review-comparison:has(.previous-review) {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    column-gap: 24px;
+@media (min-width: 960px) {
+  .record-sheet .review-comparison.is-comparing {
+    /* Only the two open reviews extend beyond the centred reading column. */
+    margin-inline: calc(50% - min(34rem, 50vw - 2rem));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
   }
-  .record-sheet .review-comparison > .previous-review {
-    border-left: 1px solid var(--line);
-    padding-left: 20px;
+  .record-sheet .is-comparing .previous-review {
+    position: relative;
+    border-top: 0;
   }
-}
-@media (max-width: 760px) {
-  .record-sheet .review-comparison > .previous-review {
-    border-top: 1px solid var(--line);
-    padding-block: 13px 17px;
+  .record-sheet .is-comparing .previous-review::before {
+    content: "";
+    position: absolute;
+    inset-block: 20px;
+    inset-inline-start: -1.5rem;
+    border-inline-start: 1px solid var(--line);
   }
 }

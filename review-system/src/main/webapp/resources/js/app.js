@@ -80,6 +80,29 @@ if (workTitle) {
   window.addEventListener('resize', measureTitle);
 }
 
+document.querySelectorAll('.compare-toggle').forEach(function(button) {
+  var comparison = button.closest('.review-comparison');
+  var previousBody = document.getElementById(button.getAttribute('aria-controls'));
+  previousBody.setAttribute('aria-hidden', 'true');
+  button.hidden = false;
+  button.addEventListener('click', function() {
+    var opening = button.getAttribute('aria-expanded') === 'false';
+    comparison.classList.toggle('is-comparing', opening);
+    button.setAttribute('aria-expanded', String(opening));
+    button.textContent = opening ? '비교 접기' : '두 감상 비교';
+    if (opening) {
+      previousBody.removeAttribute('aria-hidden');
+      comparison.prepend(button);
+    } else {
+      previousBody.setAttribute('aria-hidden', 'true');
+      comparison.append(button);
+    }
+    button.focus({preventScroll: true});
+    if (opening) comparison.scrollIntoView({block: 'start'});
+    else button.scrollIntoView({block: 'nearest'});
+  });
+});
+
 // Announce only tables that actually overflow their own container.
 document.querySelectorAll('.table-wrap').forEach(function(wrap, index) {
   var hint = document.createElement('p');

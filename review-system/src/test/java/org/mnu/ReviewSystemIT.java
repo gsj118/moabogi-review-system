@@ -85,6 +85,17 @@ public class ReviewSystemIT {
         long a=work("동시 제출","MOVIE");RecordForm f=form(a,"2026-10-10","4.0","COMPLETE");ExecutorService executor=Executors.newFixedThreadPool(2);CountDownLatch go=new CountDownLatch(1);
         try{Callable<RecordService.SubmitResult> task=()->{go.await();return records.submit(user,f);};Future<RecordService.SubmitResult> x=executor.submit(task),y=executor.submit(task);go.countDown();RecordService.SubmitResult rx=x.get(15,TimeUnit.SECONDS),ry=y.get(15,TimeUnit.SECONDS);assertEquals(rx.getId(),ry.getId());assertNotEquals(rx.isDuplicate(),ry.isDuplicate());assertEquals(1,records.count(user,new QueryFilter()));}finally{executor.shutdownNow();}
     }
+    @Test public void multilineReviewUsesTheTextareaLengthLimit() {
+        long workId = work("개행이 있는 긴 감상", "MOVIE");
+        RecordForm draft = form(workId, "2026-10-10", "4.0", "PAST");
+        String prefix = String.join("", Collections.nCopies(3998, "가"));
+        draft.setReview(prefix + "\r\n끝");
+        long id = records.submit(user, draft).getId();
+        assertEquals(prefix + "\n끝", records.get(user, id).get("review"));
+        assertTrue(records.submit(user, draft).isDuplicate());
+        draft.setReview(prefix + "\r\n끝!");
+        invalid(() -> records.update(user, id, draft), 400);
+    }
     @Test public void compositeSaveActuallyRollsBackRecordStateAndToken(){
         long a=work("롤백 검증","MOVIE");db.execute("ALTER TABLE user_work_state ADD CONSTRAINT integration_fail_state CHECK (status != 'COMPLETED')");
         try{try{records.submit(user,form(a,"2026-10-10","4.0","COMPLETE"));fail("Expected injected database failure");}catch(DataAccessException expected){}assertEquals(0,records.count(user,new QueryFilter()));assertNull(records.state(user,a));assertEquals(Integer.valueOf(0),db.queryForObject("SELECT COUNT(*) FROM record_submission",Integer.class));}finally{db.execute("ALTER TABLE user_work_state DROP CHECK integration_fail_state");}
