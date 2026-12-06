@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.mnu.mapper.WorkMapper">
-  <sql id="expired">w.source='TMDB' AND (w.external_fetched_at IS NULL OR w.external_fetched_at &lt; DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 180 DAY))</sql>
+  <sql id="expired">w.source='TMDB' AND (w.external_fetched_at IS NULL OR w.external_fetched_at &lt; DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 365 DAY))</sql>
   <sql id="visibleTitle">CASE WHEN <include refid="org.mnu.mapper.WorkMapper.expired"/> THEN '외부 작품 정보 갱신 필요' ELSE w.title END</sql>
   <sql id="genreNames">CASE WHEN <include refid="org.mnu.mapper.WorkMapper.expired"/> THEN NULL ELSE
     (SELECT GROUP_CONCAT(g.name ORDER BY wg.tmdb_position IS NULL, wg.tmdb_position, g.name, g.id SEPARATOR ' · ')
