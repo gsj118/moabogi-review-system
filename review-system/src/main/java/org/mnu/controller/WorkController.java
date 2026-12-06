@@ -10,6 +10,8 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.http.ResponseEntity;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * @brief 공용 작품 조회·등록·관리와 회원별 이력·현재 상태 화면을 연결하는 컨트롤러입니다.
@@ -17,6 +19,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class WorkController {
     private final TmdbImportService imports;
+    private final StatsService stats;
 
     @PostMapping("/works/import-external")
     public String importExternal(Authentication auth, @RequestParam long externalId, @RequestParam String mediaType,
@@ -60,11 +63,14 @@ public class WorkController {
      * @brief 공용 작품 및 개인 감상 기록 서비스를 주입받습니다.
      * @param works 공용 작품·장르 서비스
      * @param records 회원 감상 기록·상태 서비스
+     * @param imports TMDB 작품 가져오기 서비스
+     * @param stats 통계 서비스
      */
-    public WorkController(WorkService works, RecordService records, TmdbImportService imports) {
+    public WorkController(WorkService works, RecordService records, TmdbImportService imports, StatsService stats) {
         this.works = works;
         this.records = records;
         this.imports = imports;
+        this.stats = stats;
     }
     /**
      * @brief 전달된 검색 제목을 초안으로 삼아 공용 작품 직접 등록 폼을 만듭니다.
@@ -129,6 +135,54 @@ public class WorkController {
         model.addAttribute("listPath", "/works/" + id);
         model.addAttribute("pageTitle", "작품과 나의 이력");
         return "work-detail";
+    }
+
+    @GetMapping("/works/{id}/popup")
+    @ResponseBody
+    public ResponseEntity<Map<String,Object>> posterPopup(Authentication auth, @PathVariable long id) {
+        try {
+            long userId = Current.id(auth);
+            Map<String,Object> work = works.get(id);
+            Map<String,Object> summary = records.workSummary(userId, id);
+            List<Map<String,Object>> recentRecords = records.recentForWork(userId, id);
+
+            Map<String,Object> response = new LinkedHashMap<>();
+            response.put("id", work.get("id"));
+            response.put("title", work.get("title"));
+            response.put("mediaType", work.get("mediaType"));
+            response.put("releaseYear", work.get("releaseYear"));
+            response.put("synopsis", work.get("synopsis"));
+            response.put("genreNames", work.get("genreNames"));
+            response.put("posterPath", work.get("posterPath"));
+            response.put("recordCount", summary != null ? summary.get("recordCount") : 0);
+            response.put("recentRecords", recentRecords);
+
+            QueryFilter q = new QueryFilter();
+            q.setWorkId(id);
+            List<Map<String,Object>> allRecords = records.list(userId, q);
+            java.math.BigDecimal avgRating = null;
+            if (!allRecords.isEmpty()) {
+                java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
+                int ratedCount = 0;
+                for (Map<String,Object> record : allRecords) {
+                    Object rating = record.get("rating");
+                    if (rating != null && rating instanceof java.math.BigDecimal) {
+                        sum = sum.add((java.math.BigDecimal) rating);
+                        ratedCount++;
+                    }
+                }
+                if (ratedCount > 0) {
+                    avgRating = sum.divide(java.math.BigDecimal.valueOf(ratedCount), 1, java.math.RoundingMode.HALF_UP);
+                }
+            }
+            response.put("averageRating", avgRating);
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String,Object> error = new LinkedHashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
     }
     /**
      * @brief 인증 회원의 현재 상태만 변경하거나 해제하며 감상 기록은 유지합니다.

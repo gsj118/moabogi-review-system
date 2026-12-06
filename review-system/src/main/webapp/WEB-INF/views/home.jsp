@@ -62,10 +62,12 @@
             <div class="tmdb-work-card">
               <c:choose>
                 <c:when test="${not empty w.posterPath}">
-                  <img class="tmdb-poster" src="https://image.tmdb.org/t/p/w200${w.posterPath}" alt="${w.title}" loading="lazy"/>
+                  <button type="button" class="tmdb-poster-btn" data-work-id="${w.id}" data-work-title="${w.title}" data-work-year="${w.releaseYear}" data-work-synopsis="${w.synopsis}" data-work-genres="${w.genreNames}" data-work-poster="${w.posterPath}" data-work-media="${w.mediaType}" aria-label="${w.title} 상세정보">
+                    <img class="tmdb-poster" src="https://image.tmdb.org/t/p/w200${w.posterPath}" alt="" loading="lazy"/>
+                  </button>
                 </c:when>
                 <c:otherwise>
-                  <div class="tmdb-poster-placeholder">${w.title}</div>
+                  <button type="button" class="tmdb-poster-btn tmdb-poster-placeholder" data-work-id="${w.id}" data-work-title="${w.title}" data-work-year="${w.releaseYear}" data-work-synopsis="${w.synopsis}" data-work-genres="${w.genreNames}" data-work-poster="${w.posterPath}" data-work-media="${w.mediaType}" aria-label="${w.title} 상세정보">${w.title}</button>
                 </c:otherwise>
               </c:choose>
               <div class="tmdb-work-info">
@@ -104,4 +106,175 @@
     <a class="home-link" href="<c:out value='${monthlyStatsUrl}'/>">이번 달 통계 보기 <span aria-hidden="true">→</span></a>
   </nav>
 </div>
+
+<!-- 포스터 팝업 모달 -->
+<div id="posterPopup" class="poster-popup hidden">
+  <div class="poster-popup-content">
+    <div class="poster-popup-header">
+      <div>
+        <h2 class="poster-popup-title" id="popupTitle"></h2>
+        <p class="poster-popup-meta" id="popupMeta"></p>
+      </div>
+      <button type="button" class="poster-popup-close" onclick="closePosterPopup()">×</button>
+    </div>
+    <div class="poster-popup-body">
+      <div id="popupContent" class="poster-popup-loading">로딩 중...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function openPosterPopup(workId, title, year, synopsis, genres, posterPath, mediaType) {
+  const popup = document.getElementById('posterPopup');
+  const titleEl = document.getElementById('popupTitle');
+  const metaEl = document.getElementById('popupMeta');
+  const contentEl = document.getElementById('popupContent');
+
+  titleEl.textContent = title;
+  metaEl.textContent = (mediaType === 'TV' ? '드라마' : '영화') + ' · ' + (year || '연도 미상');
+  contentEl.innerHTML = '<div class="poster-popup-loading">로딩 중...</div>';
+  popup.classList.remove('hidden');
+
+  // 포스터 정보 조회
+  fetch('/works/' + workId + '/popup')
+    .then(response => response.json())
+    .then(data => {
+      let html = '';
+
+      if (data.posterPath) {
+        html += '<div style="margin-bottom: 16px;">';
+        html += '<img class="poster-popup-poster" src="https://image.tmdb.org/t/p/w300' + data.posterPath + '" alt="' + title + '" style="width: 100%; height: auto; border-radius: 8px; margin-bottom: 16px;">';
+        html += '</div>';
+      }
+
+      if (data.genreNames) {
+        html += '<div class="poster-popup-section">';
+        html += '<div class="poster-popup-section-title">장르</div>';
+        html += '<p class="poster-popup-genres">' + (data.genreNames || '미분류') + '</p>';
+        html += '</div>';
+      }
+
+      if (data.synopsis) {
+        html += '<div class="poster-popup-section">';
+        html += '<div class="poster-popup-section-title">줄거리</div>';
+        html += '<p class="poster-popup-synopsis">' + data.synopsis + '</p>';
+        html += '</div>';
+      }
+
+      if (data.recordCount > 0) {
+        html += '<div class="poster-popup-section">';
+        html += '<div class="poster-popup-section-title">나의 평점 기록 (' + data.recordCount + '건)</div>';
+
+        if (data.recentRecords && data.recentRecords.length > 0) {
+          html += '<ul class="poster-popup-ratings">';
+          data.recentRecords.forEach(record => {
+            html += '<li>';
+            if (record.rating) {
+              html += '<span class="poster-popup-rating-score">' + record.rating + '점</span>';
+            } else {
+              html += '<span class="poster-popup-rating-score">미평점</span>';
+            }
+            html += ' · ' + record.viewedOn;
+            html += '</li>';
+          });
+          html += '</ul>';
+        }
+
+        if (data.averageRating) {
+          html += '<p class="poster-popup-average-rating">평균 평점: ' + data.averageRating + '점</p>';
+        }
+        html += '</div>';
+      }
+
+      contentEl.innerHTML = html || '상세 정보를 불러올 수 없습니다.';
+    })
+    .catch(error => {
+      contentEl.innerHTML = '<p style="color: var(--muted);">정보를 불러올 수 없습니다.</p>';
+      console.error('Error:', error);
+    });
+}
+
+function closePosterPopup() {
+  document.getElementById('posterPopup').classList.add('hidden');
+}
+
+document.getElementById('posterPopup')?.addEventListener('click', function(e) {
+  if (e.target === this) {
+    closePosterPopup();
+  }
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closePosterPopup();
+  }
+});
+
+// 페이지 로드 시 포스터 팝업 초기화
+document.addEventListener('DOMContentLoaded', function() {
+  const popup = document.getElementById('posterPopup');
+  if (popup && !popup.classList.contains('hidden')) {
+    popup.classList.add('hidden');
+  }
+});
+
+// 포스터 버튼 클릭 이벤트 처리
+(function() {
+  console.log('Initializing poster popup event listeners');
+
+  function handlePosterClick(e) {
+    const btn = e.target.closest('.tmdb-poster-btn');
+    if (!btn) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    console.log('Poster clicked:', btn.dataset.workId);
+
+    openPosterPopup(
+      btn.dataset.workId,
+      btn.dataset.workTitle,
+      btn.dataset.workYear,
+      btn.dataset.workSynopsis,
+      btn.dataset.workGenres,
+      btn.dataset.workPoster,
+      btn.dataset.workMedia
+    );
+  }
+
+  // Multiple ways to attach the listener
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      document.addEventListener('click', handlePosterClick, true);
+      console.log('Event listener attached on DOMContentLoaded');
+    });
+  } else {
+    document.addEventListener('click', handlePosterClick, true);
+    console.log('Event listener attached immediately');
+  }
+
+  // Also attach directly to all existing buttons
+  setTimeout(function() {
+    const buttons = document.querySelectorAll('.tmdb-poster-btn');
+    console.log('Found ' + buttons.length + ' poster buttons');
+    buttons.forEach(function(btn, index) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log('Direct click on button', index);
+        openPosterPopup(
+          btn.dataset.workId,
+          btn.dataset.workTitle,
+          btn.dataset.workYear,
+          btn.dataset.workSynopsis,
+          btn.dataset.workGenres,
+          btn.dataset.workPoster,
+          btn.dataset.workMedia
+        );
+      });
+    });
+  }, 100);
+})();
+</script>
+
 <%@ include file="common/footer.jspf" %>
