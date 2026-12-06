@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.mnu.domain.QueryFilter;
 import org.mnu.service.RecordService;
 import org.mnu.service.StatsService;
+import org.mnu.service.WorkService;
 import org.springframework.security.core.Authentication;
 
 /**
@@ -27,11 +28,16 @@ public class HomeController {
      */
     private final RecordService records;
     /**
-     * @brief 대시보드에 필요한 통계·감상 기록 서비스를 주입받습니다.
+     * @brief 작품 조회 서비스입니다.
+     */
+    private final WorkService works;
+    /**
+     * @brief 대시보드에 필요한 통계·감상 기록·작품 서비스를 주입받습니다.
      * @param stats 통계 서비스
      * @param records 감상 기록 서비스
+     * @param works 작품 서비스
      */
-    public HomeController(StatsService stats,RecordService records){this.stats=stats;this.records=records;}
+    public HomeController(StatsService stats,RecordService records,WorkService works){this.stats=stats;this.records=records;this.works=works;}
     /**
      * @brief 이달 1일부터 오늘까지의 통계와 전체 기간의 최근 기록을 화면에 전달합니다.
      * @param auth 로그인 회원의 인증 정보
@@ -51,6 +57,25 @@ public class HomeController {
             row.put("reviewPreview", ReviewExcerpt.firstLine(row.get("review")));
         }
         model.addAttribute("recent", recent);
+
+        // TMDB 작품 목록 (최신순 10개)
+        List<Map<String,Object>> tmdbWorks = new java.util.ArrayList<>();
+        try {
+            QueryFilter filter = new QueryFilter();
+            filter.setPage(1);
+            List<Map<String,Object>> allWorks = works.list(filter);
+            int count = 0;
+            for (Map<String,Object> work : allWorks) {
+                if (work.get("externalId") != null) {
+                    tmdbWorks.add(work);
+                    if (++count >= 10) break;
+                }
+            }
+        } catch (Exception e) {
+            // TMDB 작품 조회 실패 시 빈 목록
+        }
+        model.addAttribute("tmdbWorks", tmdbWorks);
+
         model.addAttribute("filter",q);model.addAttribute("pageTitle","나의 감상 공간");
         return "home";
     }

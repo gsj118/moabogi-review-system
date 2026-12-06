@@ -93,7 +93,103 @@
 .home-month .metric small { margin-left: 3px; font-size: var(--text-meta); }
 .home-month .metric p { margin: 0; color: var(--muted); font-size: var(--text-meta); }
 .home-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; }
+
+/* TMDB 작품 그리드 */
+.tmdb-works-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.tmdb-work-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.tmdb-work-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.tmdb-poster {
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  display: block;
+}
+.tmdb-poster-placeholder {
+  width: 100%;
+  aspect-ratio: 2/3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--line);
+  color: var(--muted);
+  font-size: var(--text-body);
+  padding: 12px;
+  text-align: center;
+}
+.tmdb-work-info {
+  padding: 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.tmdb-title {
+  margin: 0 0 6px;
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tmdb-meta {
+  margin: 0 0 6px;
+  font-size: var(--text-meta);
+  color: var(--muted);
+}
+.tmdb-genres {
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: var(--green);
+  font-weight: 500;
+}
+.tmdb-synopsis {
+  margin: 0 0 auto 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+}
+.tmdb-view {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--green);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  display: block;
+}
+.tmdb-view:hover {
+  opacity: 0.9;
+}
+
 @media (min-width: 761px) {
   .home-journal { padding-block-start: 22px; }
   .home-month .metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tmdb-works-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 }

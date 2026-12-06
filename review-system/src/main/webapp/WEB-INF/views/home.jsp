@@ -1,5 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
 <c:set var="journalPage" value="home" scope="request"/>
 <%@ include file="common/header.jspf" %>
 <div class="home-journal">
@@ -41,6 +42,48 @@
           </c:forEach>
         </ol>
         <a class="home-link home-all" href="<c:url value='/records'/>">전체 기록 보기 <span aria-hidden="true">→</span></a>
+      </c:otherwise>
+    </c:choose>
+  </section>
+
+  <section class="home-tmdb" aria-labelledby="home-tmdb-heading">
+    <header class="home-section-header">
+      <h2 id="home-tmdb-heading">새로운 영화와 드라마</h2>
+    </header>
+    <c:choose>
+      <c:when test="${empty tmdbWorks}">
+        <div class="home-empty">
+          <p>작품이 없습니다.</p>
+        </div>
+      </c:when>
+      <c:otherwise>
+        <div class="tmdb-works-grid">
+          <c:forEach var="w" items="${tmdbWorks}">
+            <div class="tmdb-work-card">
+              <c:choose>
+                <c:when test="${not empty w.posterPath}">
+                  <img class="tmdb-poster" src="https://image.tmdb.org/t/p/w200${w.posterPath}" alt="${w.title}" loading="lazy"/>
+                </c:when>
+                <c:otherwise>
+                  <div class="tmdb-poster-placeholder">${w.title}</div>
+                </c:otherwise>
+              </c:choose>
+              <div class="tmdb-work-info">
+                <h3 class="tmdb-title"><c:out value="${w.title}"/></h3>
+                <p class="tmdb-meta">
+                  <c:out value="${w.mediaType == 'TV' ? '드라마' : '영화'}"/>
+                  <c:if test="${not empty w.releaseYear}"> · <c:out value="${w.releaseYear}"/></c:if>
+                </p>
+                <c:if test="${not empty w.genreNames}">
+                  <p class="tmdb-genres"><c:out value="${w.genreNames}"/></p>
+                </c:if>
+                <p class="tmdb-synopsis"><c:out value="${w.synopsis}"/></p>
+                <a class="tmdb-view" href="<c:url value='/records/new'/>?workId=${w.id}">감상 기록 추가</a>
+              </div>
+            </div>
+          </c:forEach>
+        </div>
+        <a class="home-link home-all" href="<c:url value='/works'/>">전체 작품 보기 <span aria-hidden="true">→</span></a>
       </c:otherwise>
     </c:choose>
   </section>
