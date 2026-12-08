@@ -12,9 +12,19 @@
   <article class="catalog-item work-card" data-work="${w.id}" data-media-type="${w.mediaType}" data-external-id="${w.externalId}"
            data-refresh-required="${w.refreshRequired == true}" data-has-record="${myWork.recordCount > 0}" aria-labelledby="work-name-${rowKey}" aria-describedby="work-spec-${rowKey}">
     <div class="catalog-result-main">
-      <c:if test="${not empty filter.keyword && not empty w.posterPath}">
-        <img class="catalog-poster" alt="" width="44" height="66" loading="lazy" referrerpolicy="no-referrer"
-             src="https://image.tmdb.org/t/p/w185<c:out value='${w.posterPath}'/>">
+      <c:if test="${not empty w.posterPath}">
+        <c:choose>
+          <c:when test="${useImport}">
+            <img class="catalog-poster" alt="" width="44" height="66" loading="lazy" referrerpolicy="no-referrer"
+                 src="https://image.tmdb.org/t/p/w185<c:out value='${w.posterPath}'/>">
+          </c:when>
+          <c:otherwise>
+            <a class="catalog-poster-link" href="<c:out value='${detailUrl}'/>" aria-label="<c:out value='${w.title}'/> 상세 보기">
+              <img class="catalog-poster" alt="" width="44" height="66" loading="lazy" referrerpolicy="no-referrer"
+                   src="https://image.tmdb.org/t/p/w185<c:out value='${w.posterPath}'/>">
+            </a>
+          </c:otherwise>
+        </c:choose>
       </c:if>
       <div class="work-info catalog-info">
         <h2 class="catalog-title" id="work-name-${rowKey}">

@@ -93,7 +93,26 @@
 .home-month .metric small { margin-left: 3px; font-size: var(--text-meta); }
 .home-month .metric p { margin: 0; color: var(--muted); font-size: var(--text-meta); }
 .home-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; }
+.home-works { margin-top: 22px; }
+.home-works .home-section-header { align-items: center; }
+.home-work-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.home-work { display: grid; align-content: start; gap: 5px; height: 100%; }
+.home-work:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .15em; }
+.home-work-poster { border: 1px solid var(--line); }
+.home-work-poster [hidden] { display: none; }
+.home-work strong { font: 600 var(--text-item)/1.4 var(--font-reading); }
+.home-work-meta { color: var(--muted); font-size: var(--text-meta); }
+.home-work-credit { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: var(--text-meta); }
+.home-work-credit a { flex: 0 0 auto; }
 @media (min-width: 761px) {
+  .home-work-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .home-journal { padding-block-start: 22px; }
   .home-month .metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

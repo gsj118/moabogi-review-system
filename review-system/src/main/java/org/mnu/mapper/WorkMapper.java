@@ -13,6 +13,8 @@ public interface WorkMapper {
      * @return 등록 시각과 ID 내림차순의 공용 작품 목록
      */
     List<Map<String,Object>> list(@Param("userId") long userId, @Param("q") QueryFilter query);
+    /** 회원에게 표시할 수 있는 최근 등록 TMDB 작품을 최대 네 건 조회합니다. */
+    List<Map<String,Object>> recentTmdbWorks(@Param("userId") long userId);
     /**
      * @brief 목록과 같은 작품 조건의 전체 건수를 조회합니다.
      * @param query 제목, 유형과 장르 조회 조건

@@ -60,5 +60,34 @@
     </c:url>
     <a class="home-link" href="<c:out value='${monthlyStatsUrl}'/>">이번 달 통계 보기 <span aria-hidden="true">→</span></a>
   </nav>
+
+  <c:if test="${not empty recentTmdbWorks}">
+    <section class="home-works" aria-labelledby="home-works-heading">
+      <header class="home-section-header">
+        <h2 id="home-works-heading">최근 등록된 영화와 드라마</h2>
+        <a class="home-link" href="<c:url value='/works'/>">전체 작품 보기 <span aria-hidden="true">→</span></a>
+      </header>
+      <ul class="home-work-list">
+        <c:forEach var="w" items="${recentTmdbWorks}">
+          <li>
+            <a class="home-work" href="<c:url value='/works/${w.id}'/>">
+              <div class="tmdb-poster home-work-poster" aria-hidden="true">
+                <span>포스터 없음</span>
+                <c:if test="${not empty w.posterPath}">
+                  <img hidden alt="" referrerpolicy="no-referrer" data-poster-path="<c:out value='${w.posterPath}'/>">
+                </c:if>
+              </div>
+              <strong><c:out value="${w.title}"/></strong>
+              <span class="home-work-meta"><c:out value="${w.mediaType == 'TV' ? '드라마' : '영화'}"/><c:if test="${not empty w.releaseYear}"> · <c:out value="${w.releaseYear}"/></c:if></span>
+            </a>
+          </li>
+        </c:forEach>
+      </ul>
+      <aside class="tmdb-credit home-work-credit" aria-label="작품 정보 출처">
+        <a href="https://www.themoviedb.org/"><img src="<c:url value='/resources/images/tmdb-logo.svg'/>" width="66" alt="TMDB"></a>
+        <span lang="en">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
+      </aside>
+    </section>
+  </c:if>
 </div>
 <%@ include file="common/footer.jspf" %>

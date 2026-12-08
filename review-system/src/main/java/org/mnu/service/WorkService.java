@@ -38,6 +38,11 @@ public class WorkService {
     }
     public List<Map<String,Object>> list(QueryFilter q) { return list(0, q); }
 
+    /** 회원의 홈에 표시할 최근 등록 TMDB 작품을 조회합니다. */
+    public List<Map<String,Object>> recentTmdbWorks(long userId) {
+        return mapper.recentTmdbWorks(userId);
+    }
+
     /** 통합 검색에서는 두 검색원의 마지막 페이지가 다를 수 있어 요청한 위치를 그대로 조회합니다. */
     public List<Map<String,Object>> catalogPage(long userId, QueryFilter q) {
         q.validate();
