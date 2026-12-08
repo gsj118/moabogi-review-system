@@ -94,6 +94,36 @@ public class TmdbImportIT {
         if (createdDefault) db.update("DELETE FROM genre WHERE name='미분류' AND NOT EXISTS (SELECT 1 FROM work_genre WHERE genre_id=genre.id)");
     }
 
+    @Test public void homeListsFreshTmdbWorksBeforePagingAndRespectsHiddenGenres() {
+        List<Long> ids = new ArrayList<>();
+        for (int index = 0; index < 7; index++) {
+            long tmdbId = externalId + index;
+            db.update("INSERT INTO work(title,media_type,source,external_id,created_by,external_fetched_at,created_at,poster_path) "
+                    + "VALUES(?, 'MOVIE', 'TMDB', ?, ?, UTC_TIMESTAMP(), '2099-01-01', ?)",
+                    title + " " + index, tmdbId, user, index == 3 ? null : "/poster.jpg");
+            ids.add(db.queryForObject("SELECT id FROM work WHERE created_by=? AND external_id=?", Long.class, user, tmdbId));
+        }
+        db.update("UPDATE work SET external_fetched_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 181 DAY) WHERE id=?", ids.get(5));
+        db.update("UPDATE work SET external_fetched_at=NULL WHERE id=?", ids.get(6));
+        db.update("INSERT INTO work_genre(work_id,genre_id) VALUES(?,?)", ids.get(4), genre);
+        db.update("INSERT INTO user_hidden_genre(user_id,genre_id) VALUES(?,?)", user, genre);
+
+        for (int index = 0; index < 16; index++) {
+            db.update("INSERT INTO work(title,media_type,created_by,created_at) VALUES(?, 'MOVIE', ?, '2099-01-02')",
+                    title + " 직접 등록 " + index, user);
+        }
+
+        List<Map<String,Object>> works = mapper.recentTmdbWorks(user);
+        List<Long> shown = new ArrayList<>();
+        for (Map<String,Object> work : works) shown.add(((Number) work.get("id")).longValue());
+        assertEquals(Arrays.asList(ids.get(3), ids.get(2), ids.get(1), ids.get(0)), shown);
+        assertNull(works.get(0).get("posterPath"));
+        assertEquals("/poster.jpg", works.get(1).get("posterPath"));
+
+        db.update("DELETE FROM user_hidden_genre WHERE user_id=? AND genre_id=?", user, genre);
+        assertEquals(ids.get(4).longValue(), ((Number) mapper.recentTmdbWorks(user).get(0).get("id")).longValue());
+    }
+
     @Test public void repeatedConcurrentAndCrossMediaSelectionsKeepIdentity() throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);

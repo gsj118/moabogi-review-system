@@ -86,7 +86,11 @@
         </c:otherwise>
       </c:choose>
     </div>
-    <c:if test="${searching && externalSearchEnabled}">
+    <c:set var="showsTmdbPoster" value="${false}"/>
+    <c:forEach var="result" items="${works}">
+      <c:if test="${not empty result.posterPath}"><c:set var="showsTmdbPoster" value="${true}"/></c:if>
+    </c:forEach>
+    <c:if test="${showsTmdbPoster || (searching && externalSearchEnabled)}">
       <aside class="catalog-credit tmdb-credit" aria-label="작품 정보 출처">
         <a href="https://www.themoviedb.org/"><img src="<c:url value='/resources/images/tmdb-logo.svg'/>" width="66" alt="TMDB"></a>
         <span lang="en">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>

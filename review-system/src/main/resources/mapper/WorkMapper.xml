@@ -16,12 +16,16 @@
     CASE WHEN <include refid="org.mnu.mapper.WorkMapper.expired"/> THEN NULL ELSE w.poster_path END AS posterPath,
     <include refid="genreNames"/> AS genreNames
   </sql>
+  <sql id="hasHiddenGenre">
+    EXISTS(SELECT 1 FROM work_genre wg JOIN user_hidden_genre h ON h.genre_id=wg.genre_id
+      WHERE wg.work_id=w.id AND h.user_id=#{userId})
+  </sql>
   <sql id="filter">
     <where>
       <if test="q.keyword != ''"><include refid="visibleTitle"/> LIKE CONCAT('%',#{q.term},'%') ESCAPE '='</if>
       <if test="q.mediaType != ''">AND w.media_type=#{q.mediaType}</if>
       <if test="q.genreId > 0">AND NOT (<include refid="org.mnu.mapper.WorkMapper.expired"/>) AND EXISTS(SELECT 1 FROM work_genre wg WHERE wg.work_id=w.id AND wg.genre_id=#{q.genreId})</if>
-      <if test="userId > 0">AND ((<include refid="org.mnu.mapper.WorkMapper.expired"/>) OR NOT EXISTS (SELECT 1 FROM work_genre hw JOIN user_hidden_genre h ON h.genre_id=hw.genre_id WHERE h.user_id=#{userId} AND hw.work_id=w.id))</if>
+      <if test="userId > 0">AND ((<include refid="org.mnu.mapper.WorkMapper.expired"/>) OR NOT <include refid="hasHiddenGenre"/>)</if>
     </where>
   </sql>
   <select id="list" resultType="map">
@@ -32,6 +36,13 @@
       EXISTS(SELECT 1 FROM viewing_record v WHERE v.user_id=#{userId} AND v.work_id=w.id) DESC,
     </if>
     w.created_at DESC,w.id DESC LIMIT #{q.size} OFFSET #{q.offset}
+  </select>
+  <select id="recentTmdbWorks" resultType="map">
+    SELECT w.id,w.title,w.media_type AS mediaType,w.release_year AS releaseYear,w.poster_path AS posterPath
+    FROM work w
+    WHERE w.source='TMDB' AND w.external_id IS NOT NULL
+      AND NOT (<include refid="expired"/>) AND NOT <include refid="hasHiddenGenre"/>
+    ORDER BY w.created_at DESC,w.id DESC LIMIT 4
   </select>
   <select id="count" resultType="long">SELECT COUNT(*) FROM work w <include refid="filter"/></select>
   <select id="get" resultType="map">SELECT <include refid="fields"/> FROM work w WHERE w.id=#{id}</select>
@@ -69,8 +80,7 @@
       CASE WHEN #{q.genreId}=0 OR EXISTS(SELECT 1 FROM work_genre wg
         WHERE wg.work_id=w.id AND wg.genre_id=#{q.genreId}) THEN 1 ELSE 0 END AS genreMatches,
       CASE WHEN <include refid="visibleTitle"/> LIKE CONCAT('%',#{q.term},'%') ESCAPE '=' THEN 1 ELSE 0 END AS titleMatches,
-      CASE WHEN EXISTS(SELECT 1 FROM work_genre wg JOIN user_hidden_genre h ON h.genre_id=wg.genre_id
-        WHERE wg.work_id=w.id AND h.user_id=#{userId}) THEN 1 ELSE 0 END AS hasHiddenGenre
+      CASE WHEN <include refid="hasHiddenGenre"/> THEN 1 ELSE 0 END AS hasHiddenGenre
     FROM work w WHERE w.source='TMDB' AND (w.media_type,w.external_id) IN
     <foreach collection="works" item="work" open="(" close=")" separator=",">(#{work.mediaType},#{work.externalId})</foreach>
   </select>

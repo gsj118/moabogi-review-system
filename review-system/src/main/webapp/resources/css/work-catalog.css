@@ -182,7 +182,8 @@
 
 .catalog [hidden] { display: none !important; }
 .catalog .catalog-result-main { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-.catalog .catalog-poster { flex: 0 0 auto; width: 44px; height: 66px; object-fit: cover; }
+.catalog .catalog-poster { display: block; flex: 0 0 auto; width: 44px; height: 66px; object-fit: cover; }
+.catalog .catalog-poster-link { flex: 0 0 auto; }
 .catalog .catalog-title button, .catalog button.catalog-quick, .catalog-controls button {
   border: 0;
   border-radius: 0;
