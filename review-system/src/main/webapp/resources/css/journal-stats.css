@@ -54,6 +54,44 @@
 .stats-rankings progress { height: 5px; }
 .stats-rankings .genre-rating { border-color: var(--line); padding: 8px 0; font-size: var(--text-meta); }
 .stats-journal .chart-note { margin: 12px 0 0; padding: 0; border: 0; font-size: var(--text-meta); line-height: 1.6; }
+.stats-unrated { margin-top: 24px; }
+.stats-unrated h3 {
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+  font: 600 1.125rem/1.5 var(--font-reading);
+}
+.stats-coverage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 24px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.stats-coverage-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.stats-coverage-list li > div { min-width: 0; }
+.stats-coverage-list strong { font: 600 1.0625rem/1.45 var(--font-reading); }
+.stats-coverage-list small { display: block; color: var(--muted); font-size: var(--text-meta); }
+.stats-coverage-list li > span { flex: none; color: var(--muted); font-size: var(--text-control); }
+.stats-unseen { margin-top: 10px; }
+.stats-unseen summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--green);
+  font-size: var(--text-control);
+  word-break: keep-all;
+}
+.stats-unseen summary span { text-decoration: underline; text-underline-offset: .22em; }
+.stats-unseen:not([open]) .when-open, .stats-unseen[open] .when-closed { display: none; }
 .stats-section, .stats-journal .section-gap { margin: 32px 0 0; }
 .stats-section > h2, .stats-journal .panel > h2 { padding-bottom: 7px; border-bottom: 1px solid var(--green); margin-bottom: 12px; }
 .stats-journal .panel {

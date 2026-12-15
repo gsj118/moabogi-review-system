@@ -1,0 +1,42 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Only classified genres with a valid rating enter the ranking above. --%>
+<c:if test="${fn:length(report.viewedGenres) gt fn:length(report.highRatedGenres)}">
+  <section class="stats-unrated" aria-labelledby="stats-unrated-title">
+    <h3 id="stats-unrated-title">감상했지만 평점이 없는 장르</h3>
+    <ul class="stats-coverage-list">
+      <c:forEach items="${report.viewedGenres}" var="genre">
+        <c:if test="${genre.sampleSize eq 0}">
+          <li>
+            <div><strong><c:out value="${genre.name}"/></strong>
+              <small>감상 <c:out value="${genre.recordCount}"/>건 · 평가 작품 0개</small>
+            </div>
+            <span>평점 없음</span>
+          </li>
+        </c:if>
+      </c:forEach>
+    </ul>
+  </section>
+</c:if>
+<c:set var="unseenCount" value="${0}"/>
+<c:forEach items="${report.genres}" var="genre">
+  <c:if test="${genre.recordCount eq 0 and genre.name ne '미분류'}">
+    <c:set var="unseenCount" value="${unseenCount + 1}"/>
+  </c:if>
+</c:forEach>
+<c:if test="${unseenCount gt 0}">
+  <details class="stats-unseen">
+    <summary>감상 기록이 없는 장르 <c:out value="${unseenCount}"/>개 <span class="when-closed">전체 보기</span><span class="when-open">접기</span></summary>
+    <ul class="stats-coverage-list">
+      <c:forEach items="${report.genres}" var="genre">
+        <c:if test="${genre.recordCount eq 0 and genre.name ne '미분류'}">
+          <li>
+            <div><strong><c:out value="${genre.name}"/></strong>
+              <small>감상 0건 · 평가 작품 0개</small>
+            </div>
+            <span>평점 없음</span>
+          </li>
+        </c:if>
+      </c:forEach>
+    </ul>
+  </details>
+</c:if>

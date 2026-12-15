@@ -49,6 +49,7 @@
           <p class="chart-note">기간 내 최신 유효 평점 1개를 작품별로 반영합니다. 미평점은 0점이 아니며, 장르 평균의 단순 평균을 전체 평균으로 사용하지 않습니다.</p>
         </section>
       </div>
+      <%@ include file="common/genre-coverage.jspf" %>
     </section>
 
     <section class="stats-section" aria-labelledby="stats-sources">
