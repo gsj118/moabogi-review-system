@@ -56,7 +56,7 @@
         </c:if>
       </div>
     </div>
-    <p class="signup-privacy">아이디·이름·메일은 계정 확인과 개인 기록 제공을 위해 수집합니다. 개인 감상 기록은 비공개로 관리합니다. 실습 종료 후 삭제하며, 삭제 요청은 팀의 관리 담당자에게 전달해 주세요. 실제 운영 전 보관 기간과 담당 연락처를 확정합니다.</p>
+    <p class="signup-privacy">아이디·이름·메일은 계정 확인과 개인 기록 제공에 사용합니다. 감상 기록은 비공개입니다. 프로젝트 종료 후 30일 이내에 회원 정보, 감상 기록, 시청 상태와 그 백업 사본을 삭제합니다. 문의와 삭제 요청은 E팀 구서준(PM)에게 전달해 주세요.</p>
     <button class="button signup-submit" type="submit">회원가입</button>
   </form>
   <p class="signup-login">이미 계정이 있나요? <a id="signup-login" href="<c:url value='/login'/>">로그인</a></p>
